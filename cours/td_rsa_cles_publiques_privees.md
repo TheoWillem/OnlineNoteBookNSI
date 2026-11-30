@@ -272,12 +272,39 @@ Les valeurs `d`, `p` et `q` sont **normalement privées**. Dans cette expérienc
 
 :::collapsible 💡 Si OpenSSL n'est pas installé
 
-- **Windows 10/11 (PowerShell)** : si `winget` est disponible et que l'installation est autorisée, exécute `winget install --id ShiningLight.OpenSSL.Light --exact`. Ferme puis rouvre PowerShell. Si `openssl` n'est toujours pas reconnu, demande de l'aide : le dossier d'OpenSSL n'est peut-être pas dans le `PATH`.
+- **Windows 10/11 (PowerShell)** : si `winget` est disponible et que l'installation est autorisée, exécute `winget install --id ShiningLight.OpenSSL.Light --exact`. Une fois l'installation terminée, suis les étapes Windows ci-dessous pour vérifier le `PATH`.
 - **Ubuntu / Debian** : `sudo apt update` puis `sudo apt install openssl`.
 - **Fedora** : `sudo dnf install openssl`.
 - **Arch Linux / CachyOS** : `sudo pacman -S openssl`.
 
 Sur un poste du lycée, demande l'accord de l'enseignant avant toute installation.
+
+:::
+
+:::note 🪟 Sous Windows — Rendre la commande `openssl` accessible
+
+Après l'installation, il arrive que PowerShell affiche : **« Le terme 'openssl' n'est pas reconnu »**. Cela signifie généralement que Windows ne connaît pas l'emplacement du programme. Il faut ajouter le dossier contenant `openssl.exe` à la variable d'environnement :b[`Path`].
+
+**1. Retrouve le dossier d'OpenSSL.** Dans l'Explorateur de fichiers, cherche `openssl.exe`. Avec l'installation *Win64 OpenSSL Light*, il se trouve souvent ici :
+
+`C:\Program Files\OpenSSL-Win64\bin\openssl.exe`
+
+Si tu le trouves à cet emplacement, le :b[dossier à ajouter] est :
+
+`C:\Program Files\OpenSSL-Win64\bin`
+
+**2. Ajoute ce dossier au `Path`.**
+
+- Ouvre le menu **Démarrer** et recherche **« Modifier les variables d'environnement pour votre compte »**.
+- Dans **Variables utilisateur**, sélectionne **`Path`**, puis **Modifier**.
+- Clique sur **Nouveau** et colle le chemin du dossier contenant `openssl.exe` (le dossier `bin`, :b[pas le fichier `.exe`]).
+- Valide avec **OK** jusqu'à fermeture des fenêtres.
+
+**3. Ferme PowerShell et ouvre-le à nouveau.** Puis vérifie :
+
+`openssl version`
+
+**Résultat attendu :** un numéro de version d'OpenSSL. Si la commande n'est toujours pas reconnue, vérifie que le chemin ajouté correspond bien au dossier où se trouve `openssl.exe`.
 
 :::
 
@@ -410,6 +437,8 @@ Ces rôles décrivent les usages de RSA avec des mécanismes de chiffrement et d
 ## 5. Ouverture — Il existe aussi AES !
 
 Dans de nombreuses communications sécurisées, on utilise d’abord des :b[**mécanismes asymétriques**] pour authentifier les interlocuteurs et établir un secret commun. Les deux appareils peuvent ensuite utiliser une :g[**clé symétrique partagée**] pour chiffrer leurs échanges, car le chiffrement symétrique est :s[beaucoup plus rapide pour transmettre de grandes quantités de données].
+
+Cette clé n’est pas nécessairement envoyée directement : elle peut être :b[calculée par les deux appareils à partir du secret établi]. Découvrons un algorithme très utilisé pour cette seconde étape : **AES**.
 
 RSA n'est pas le seul algorithme de chiffrement. :b[**AES**] (*Advanced Encryption Standard*) est un algorithme de :g[**chiffrement symétrique**] : :s[la même clé secrète sert à chiffrer et à déchiffrer].
 
