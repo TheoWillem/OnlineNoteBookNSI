@@ -11,7 +11,7 @@
 :::note 🎯 Objectifs
 À la fin de ce TD, je sais :
 - définir un :b[texte], un :b[motif] et une :b[occurrence] ;
-- expliquer comment fonctionne la :b[recherche naïve] d'un motif ;
+- programmer la :b[recherche naïve] d'un motif ;
 - comparer des caractères :b[de droite à gauche] ;
 - construire une :b[table des dernières occurrences] à partir du motif ;
 - utiliser cette table pour :b[décaler le motif] après une différence ;
@@ -72,24 +72,7 @@ Une première idée consiste à :b[placer le motif au début du texte], comparer
 
 On répète jusqu'à trouver le motif ou atteindre la fin du texte.
 
-```python
-# Exemple à observer : tu n'as pas à modifier ce code.
-def recherche_naive(texte, motif):
-    """Renvoie l'indice de la première occurrence, ou -1."""
-    if motif == "":
-        return 0
-
-    for debut in range(len(texte) - len(motif) + 1):
-        j = 0
-        while j < len(motif) and texte[debut + j] == motif[j]:
-            j += 1
-        if j == len(motif):
-            return debut
-    return -1
-
-print(recherche_naive("ABRACADABRA", "CAD"))  # 4
-print(recherche_naive("ABRACADABRA", "XYZ"))  # -1
-```
+Avant de coder, aligne `AAB` sous les trois premières lettres de `AAAB`. Les deux premières lettres correspondent. Où se produit le désaccord ? Avance le motif d'une case et recommence. À quel indice commence l'occurrence ?
 
 :::reminder 🧠 Comment fonctionne cette méthode ?
 - `debut` est l'indice auquel on :b[aligne le début du motif] dans le texte.
@@ -111,6 +94,60 @@ On cherche `"ABRA"` dans `"ZZZZZZZZABRA"`.
 
 :::collapsible 💡 Indice
 La première occurrence de `"ABRA"` commence à l'indice `8`. La méthode naïve essaie les débuts `0`, `1`, `2`, etc.
+:::
+
+### 🧪 Programmer la recherche naïve
+
+Écris `recherche_naive(texte, motif)`. Essaie chaque position de départ dans l'ordre et compare les caractères un à un, de gauche à droite. Renvoie l'indice de la première occurrence, ou `-1` si tous les essais échouent. Par convention, un motif vide se trouve à l'indice `0`, même dans un texte vide.
+
+Pour cet exercice, utilise des boucles et des accès par indice, sans `find`, `index`, recherche avec `in` ni découpage en tranches.
+
+```python:ex-bm-naive
+def recherche_naive(texte, motif):
+    """Renvoie l'indice de la première occurrence du motif, ou -1."""
+    # Essaie les positions où le motif tient entièrement dans le texte.
+    # Pour chaque position, compte les caractères successifs qui correspondent.
+    pass
+
+print(recherche_naive("AAAB", "AAB"))  # Résultat attendu : 1
+```
+
+```python-test:ex-bm-naive
+assert recherche_naive("AAAB", "AAB") == 1, "Après un échec partiel, avance le départ d'une seule case."
+assert recherche_naive("BANANA", "ANA") == 1, "Renvoie la première des deux occurrences."
+assert recherche_naive("CHAT", "AT") == 2, "Essaie aussi la dernière position possible."
+assert recherche_naive("CHAT", "CHAT") == 0, "Le motif peut occuper tout le texte."
+assert recherche_naive("CHAT", "CHUT") == -1, "Un début commun ne suffit pas."
+assert recherche_naive("AB", "ABC") == -1, "Le motif dépasse la longueur du texte."
+assert recherche_naive("", "A") == -1, "Un texte vide ne contient aucun caractère."
+assert recherche_naive("ABC", "") == 0, "Le motif vide se trouve à l'indice 0."
+assert recherche_naive("", "") == 0, "La convention du motif vide vaut aussi pour un texte vide."
+print("✅ Recherche naïve correcte !")
+```
+
+:::collapsible 💡 Indice 1 — Trouver le dernier départ
+Dans un texte de 6 caractères, un motif de 3 caractères peut encore commencer à l'indice 3. Comment généraliser ce dernier indice ? Pense à la borne exclue de `range`.
+:::
+
+:::collapsible 🔍 Indice 2 — Suivre un alignement
+À chaque nouveau départ, remets `j` à zéro. Tant qu'il reste une lettre du motif à vérifier, compare `motif[j]` à `texte[debut + j]`. Quelle valeur atteint `j` si toutes les lettres correspondent ?
+:::
+
+:::collapsible ✅ Correction
+```python-static
+def recherche_naive(texte, motif):
+    """Renvoie l'indice de la première occurrence, ou -1."""
+    if motif == "":
+        return 0
+
+    for debut in range(len(texte) - len(motif) + 1):
+        j = 0
+        while j < len(motif) and texte[debut + j] == motif[j]:
+            j += 1
+        if j == len(motif):
+            return debut
+    return -1
+```
 :::
 
 ## 3. L'idée de Boyer-Moore : comparer depuis la droite
