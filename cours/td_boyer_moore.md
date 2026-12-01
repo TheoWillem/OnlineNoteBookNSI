@@ -9,19 +9,9 @@
 :::
 
 :::note 🎯 Objectifs
-À la fin de ce TD, je sais :
-- définir un :b[texte], un :b[motif] et une :b[occurrence] ;
-- programmer la :b[recherche naïve] d'un motif ;
-- comparer des caractères :b[de droite à gauche] ;
-- construire une :b[table des dernières occurrences] à partir du motif ;
-- utiliser cette table pour :b[décaler le motif] après une différence ;
-- programmer une recherche textuelle inspirée de :b[Boyer-Moore] avec la règle du mauvais caractère.
-:::
-
-:::reminder 📌 Ce qui est attendu
-L'objectif est de :s[comprendre le fonctionnement des décalages et l'intérêt du prétraitement du motif]. Nous n'étudierons pas la complexité mathématique de l'algorithme.
-
-Nous utilisons une :b[version simplifiée de Boyer-Moore], fondée uniquement sur la :b[règle du mauvais caractère].
+- Programmer une recherche qui renvoie la première occurrence d’un motif.
+- Construire la table des dernières occurrences et justifier un décalage.
+- Programmer une version simplifiée de Boyer-Moore avec la règle du mauvais caractère.
 :::
 
 ## 1. Chercher un motif dans un texte
@@ -43,9 +33,7 @@ Pour ce TD, une fonction de recherche renverra :
 - l'indice de la :b[première occurrence] si elle existe ;
 - `-1` si le motif n'apparaît pas dans le texte.
 
-:::info 💡 Une fonction Python existe déjà
-`"BANANES".find("ANA")` renvoie `1` et `"BANANES".find("XYZ")` renvoie `-1`. Nous allons comprendre et programmer un algorithme de recherche plutôt que d'utiliser directement `find`.
-:::
+
 
 ### ✍️ Question 1 — Repérer des occurrences
 
@@ -67,18 +55,9 @@ Les indices commencent à `0`. Pour `"INFORMATIQUE"`, le `M` de `"MAT"` se trouv
 
 ## 2. Une première méthode : la recherche naïve
 
-Une première idée consiste à :b[placer le motif au début du texte], comparer ses caractères à ceux du texte, puis :b[avancer d'une position] si les caractères ne correspondent pas.
+Aligne `AAB` sous les trois premières lettres de `AAAB` et compare de gauche à droite. Au premier désaccord, avance le motif d’une case et recommence. À quel départ trouves-tu `AAB` ?
 
-On répète jusqu'à trouver le motif ou atteindre la fin du texte.
-
-Avant de coder, aligne `AAB` sous les trois premières lettres de `AAAB`. Les deux premières lettres correspondent. Où se produit le désaccord ? Avance le motif d'une case et recommence. À quel indice commence l'occurrence ?
-
-:::reminder 🧠 Comment fonctionne cette méthode ?
-- `debut` est l'indice auquel on :b[aligne le début du motif] dans le texte.
-- `j` désigne le caractère du motif que l'on compare.
-- On compare ici de :b[gauche à droite] : `j = 0`, puis `1`, puis `2`, etc.
-- Après un échec, le motif repart :b[une position plus loin].
-:::
+Dans le code, `debut` désigne le départ essayé et `j` l’indice de la lettre du motif à vérifier. On compare donc `motif[j]` à `texte[debut + j]`.
 
 ### ✍️ Question 2 — Le problème de cette méthode
 
@@ -151,30 +130,11 @@ def recherche_naive(texte, motif):
 
 ## 3. L'idée de Boyer-Moore : comparer depuis la droite
 
-Dans ta fonction `recherche_naive`, chaque échec fait avancer `debut` d’une case. Reprenons la question 2 avec le même objectif : trouver la première occurrence. Peut-on parfois éliminer plusieurs départs d’un seul coup, en expliquant pourquoi chacun échouerait ? Boyer-Moore utilise deux idées :
-
-1. :b[Comparer en commençant par la fin du motif] (de droite à gauche).
-2. Après une différence, :b[décaler le motif de plusieurs positions lorsque c'est possible], au lieu d'avancer systématiquement d'une seule position.
-
-Prenons le motif `"ABRA"`, de longueur `4`.
-
-```text
-Indices du motif : 0 1 2 3
-Motif            : A B R A
-                              ← on compare dans ce sens
-```
-
-On commence donc par `motif[3]`, puis on examine `motif[2]`, `motif[1]` et `motif[0]` tant que les caractères correspondent.
-
-Mais :b[comment savoir de combien de positions décaler le motif après une différence ?] C'est le rôle du prétraitement.
+La recherche naïve avance d’une case après chaque échec. Pour savoir si l’on peut sauter plusieurs départs, comparons cette fois depuis la **droite**. Avec `ABRA`, on examine les indices `3`, `2`, `1`, puis `0`, jusqu’au premier désaccord. Pour exploiter la lettre rencontrée, il faut savoir où elle apparaît dans le motif.
 
 ## 4. Prétraiter le motif : mémoriser la dernière occurrence
 
-:s[Le prétraitement consiste à analyser le motif avant de commencer la recherche.]
-
-Pour chaque caractère du motif, on mémorise :b[le plus grand indice auquel il apparaît dans le motif]. On obtient un dictionnaire appelé ici :b[table des dernières occurrences].
-
-Avec le motif `"ABRA"` :
+Avant de lire le texte, on prépare un dictionnaire qui associe à chaque lettre du motif son dernier indice. Voici les indices de `ABRA` :
 
 | Indice | `0` | `1` | `2` | `3` |
 |:---:|:---:|:---:|:---:|:---:|
@@ -182,19 +142,12 @@ Avec le motif `"ABRA"` :
 
 Le caractère `A` apparaît deux fois : aux indices `0` et `3`. On mémorise :b[`3`] parce qu'il s'agit de sa dernière occurrence.
 
-| Caractère | `A` | `B` | `R` |
-|:---:|:---:|:---:|:---:|
-| Dernier indice | `3` | `1` | `2` |
-
-Le dictionnaire correspondant est :
-
+Le dictionnaire obtenu est donc :
 ```python
 {"A": 3, "B": 1, "R": 2}
 ```
 
-Que doit contenir la table pour `Z` ? On a parcouru `ABRA` sans jamais lire de `Z`, donc on ne crée aucune entrée pour cette lettre. Plus tard, quand on interrogera le dictionnaire, on utilisera `dernier.get("Z", -1)`. La valeur `-1` signifie ici « aucun indice trouvé ». Les indices du motif commencent à `0`, donc aucune lettre ne peut avoir cette position dans notre table. On ne lit jamais `motif[-1]` pour traiter une absence : en Python, cette écriture lirait la dernière lettre.
-
-La table décrit **où sont les lettres**. Pour savoir **de combien avancer**, il manque encore une information : à quel endroit la comparaison a-t-elle échoué ? Les deux situations suivantes vont montrer le lien.
+La table contient uniquement les lettres du motif. Pour une lettre absente comme `Z`, `dernier.get("Z", -1)` renvoie `-1`, qui signifie « aucun indice trouvé ». Nous utiliserons cette valeur pour calculer le saut.
 
 ### ✍️ Question 3 — Construire une table à la main
 
@@ -249,117 +202,30 @@ Utilise `for i in range(len(motif)):`. Le caractère à l'indice `i` s'écrit `m
 
 ## 5. Utiliser la table pour décaler le motif
 
-Lorsqu'une comparaison échoue, on observe le :b[caractère du texte qui ne correspond pas]. On l'appelle le :b[mauvais caractère].
+Le **mauvais caractère** est la lettre du texte rencontrée au premier désaccord. Garde le texte fixe et fais glisser le motif vers la droite.
 
-On cherche sa dernière occurrence dans le motif pour savoir de combien de positions le décaler vers la droite.
+### Si la lettre est présente
 
-Pour lire les alignements, imagine le texte écrit sur une feuille et le motif sur une bande de papier que tu peux faire glisser. Les numéros des cases du **texte** restent sur la feuille. Les indices du **motif** voyagent avec la bande. Si la bande commence en colonne `debut`, sa lettre d’indice `j` se trouve sous la colonne `debut + j` du texte. C’est cette colonne que l’on observe quand deux lettres diffèrent.
+On cherche `ABRA` dans `ZZABRA`. Compare d’abord la dernière lettre du motif avec la lettre juste au-dessus.
 
-### Situation A — Le caractère n'existe pas dans le motif
+| Colonne | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Texte | Z | Z | A | **B** | R | A |
+| Premier essai | A | **B** | R | A | | |
+| Essai suivant | | | A | **B** | R | A |
 
-Cherchons `"ABRA"` dans `"ZZZZZZZZABRA"`.
+En colonne 3, le `A` du motif rencontre le `B` du texte. Pour aligner les deux `B`, celui du motif doit passer de la colonne 1 à la colonne 3. **De 1 à 3, il avance de `3 - 1 = 2` cases.** Un seul pas placerait le `R` sous le `B` : on peut donc écarter ce départ.
 
-```text
-Indices : 012345678901
-Texte   : ZZZZZZZZABRA
-Motif   : ABRA
-          ↑  ↑
-             comparaison initiale à droite : A ≠ Z
-```
+### Si la lettre est absente
 
-Nous comparons d'abord le dernier `A` du motif (indice `3`) au `Z` du texte (indice `3`). Les caractères sont différents.
+Reprends `ABRA` dans `ZZZZZZZZABRA`. Au premier essai, le motif rencontre le `Z` de la colonne 3. Tant qu’il couvre ce `Z`, il ne peut pas correspondre. On reprend donc juste après, en colonne 4.
 
-Or :b[`Z` est absent du motif]. Aucun alignement qui conserve ce `Z` dans l'espace couvert par les quatre lettres du motif ne pourra fonctionner.
+Pourquoi utiliser **`-1`** pour une lettre absente ? Imagine une case juste avant l’indice 0 du motif. Aligner cette case imaginaire sur le `Z` place le début du motif juste après lui. Le même calcul donne alors `3 - (-1) = 4`.
 
-Essaie mentalement les départs `1`, `2` et `3`. Dans les trois cas, une lettre de `ABRA` tombe encore sous le `Z` de la colonne `3`. Le premier départ qui laisse ce `Z` derrière le motif est `4`, la colonne juste après lui. Depuis le départ `0`, cela fait **4 cases** :
+Le saut dépend de **l’endroit du désaccord**. Avec `ABRA` sous `AXRABRA`, les lettres `A` et `R` correspondent à droite avant que `B` rencontre `X` à l’indice 1. Deux cases suffisent pour dépasser ce `X` : `1 - (-1) = 2`. Avancer systématiquement de quatre ferait manquer l’occurrence qui commence à l’indice 3.
 
-```text
-Indices : 012345678901
-Texte   : ZZZZZZZZABRA
-Motif   :     ABRA
-```
-
-Un nouvel échec sur `Z` permet encore un décalage de `4` :
-
-```text
-Indices : 012345678901
-Texte   : ZZZZZZZZABRA
-Motif   :         ABRA
-```
-
-Cette fois, les quatre caractères correspondent, de :b[droite à gauche]. Le motif commence à l'indice :g[`8`].
-
-:::reminder 🔎 Ce qui rend la méthode intéressante
-La recherche naïve aurait essayé les positions de départ `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7` et `8`.
-
-Ici, la version simplifiée de Boyer-Moore ne teste que les :g[positions `0`, `4` et `8`]. Le prétraitement permet d'éviter des alignements inutiles.
-:::
-
-**Est-ce toujours la longueur du motif ?** Essaie maintenant `ABRA` sur le texte `AXRABRA`. En comparant depuis la droite, le dernier `A` puis le `R` correspondent. C’est seulement à l’indice `j = 1` que le `B` rencontre `X`. Pour dépasser ce `X`, il suffit d’avancer le début de **2 cases**. La recherche reprend au départ `2` et doit encore vérifier les lettres. Un saut systématique de 4 passerait même au-delà de l’occurrence qui commence à l’indice `3` !
-
-En général, le caractère absent est dans la colonne `debut + j` du texte. Le premier départ après lui est `debut + j + 1` : on a avancé de `j + 1` cases. On retrouve la longueur du motif seulement quand le désaccord porte sur sa dernière lettre.
-
-### Situation B — Le caractère existe dans le motif
-
-Cherchons maintenant `"ABRA"` dans `"ZZABRA"`.
-
-```text
-Indices : 012345
-Texte   : ZZABRA
-Motif   : ABRA
-             ↑
-             A ≠ B (indice 3 du motif)
-```
-
-Le mauvais caractère est :b[`B`]. Dans le motif `"ABRA"`, sa dernière occurrence est à l'indice :b[`1`].
-
-Garde le doigt sur le `B` du **texte**, en colonne `3` : cette lettre reste fixe. Fais glisser le **motif** vers la droite. Voici ce qui passe sous ton doigt :
-
-| Départ du motif | Lettre du motif sous le `B` du texte | Conclusion |
-|---|---|---|
-| `0` | `motif[3]`, soit `A` | Désaccord. |
-| `1` | `motif[2]`, soit `R` | Ce départ échouerait aussi. |
-| `2` | `motif[1]`, soit `B` | Les deux `B` sont alignés. Il reste à vérifier le reste du motif. |
-
-**D’où vient `3 - 1 = 2` ?** Le `B` du motif était en colonne `1`. Il doit arriver en colonne `3`. De `1` à `2`, puis de `2` à `3`, il parcourt deux cases. Avec un départ quelconque, le même écart sépare les colonnes `debut + 1` et `debut + 3`. C’est pourquoi on peut soustraire directement les deux indices **dans le motif** : l’indice du désaccord moins l’indice du `B` à réaligner.
-
-On peut retrouver le calcul avec une addition à trou : **colonne de départ du B + déplacement = colonne à atteindre**, donc `1 + ? = 3`. La soustraction répond à cette question. Les nombres `1`, `2`, `3` désignent trois colonnes, mais il n’y a que **deux passages** entre elles.
-
-Pourquoi chercher la *dernière* occurrence de la lettre ? Imagine que le motif soit `BBRA`. Ses deux `B` se trouvent aux indices 0 et 1. Pour rejoindre un `B` du texte en colonne 3, celui d’indice 1 demande deux pas, celui d’indice 0 en demande trois. En avançant directement de trois pas, on sauterait l’alignement à deux pas avant même de l’avoir vérifié. Reprenons maintenant notre motif `ABRA` après son déplacement de deux cases.
-
-```text
-Indices : 012345
-Texte   : ZZABRA
-Motif   :   ABRA
-```
-
-Le motif est trouvé à l'indice :g[`2`].
-
-### La règle du mauvais caractère
-
-**Pourquoi représenter l’absence par `-1` ?** Sur ta bande de papier, imagine une case supplémentaire juste avant la première lettre. La première lettre porte le numéro `0` : la case imaginaire à sa gauche porte donc le numéro `-1`. Quand le caractère du texte est absent du motif, fais glisser cette case imaginaire sous lui. Où se trouve alors la première vraie lettre du motif ? **Juste après le caractère absent**, exactement là où l’on voulait reprendre. Cette case sert au raisonnement ; le programme ne crée aucune case supplémentaire.
-
-| Où a-t-on rencontré la lettre absente ? | Déplacement de la case imaginaire | Saut obtenu |
-|---|---|---|
-| Face à l’indice `3` du motif | De `-1` à `3` : quatre pas | `4` |
-| Face à l’indice `1` du même motif | De `-1` à `1` : deux pas | `2` |
-
-Le motif a quatre lettres dans les deux lignes. Sa longueur reste donc la même, alors que le saut change. Si tu préfères raisonner sans case imaginaire, tu peux écrire deux branches : quand la lettre est absente, avance de `j + 1` ; quand elle est présente, consulte son indice. La convention `-1` permet de réunir ces deux calculs.
-
-Les deux situations se rejoignent dans une seule soustraction. Pour une lettre présente à gauche du désaccord, `j - position` mesure la distance à parcourir. Pour une lettre absente, choisir `position = -1` donne exactement `j - (-1) = j + 1`, le saut justifié dans la situation A. Si on mettait la longueur `4` à la place, on obtiendrait par exemple `3 - 4 = -1` alors qu’on vient de justifier un saut de quatre cases.
-
-Si la différence est détectée à l'indice `j` du motif et que le caractère du texte est `c`, on calcule :
-
-```text
-décalage = max(1, j - dernière_occurrence_de_c)
-```
-
-- `j` : indice du caractère du motif qui ne correspond pas ;
-- `dernière_occurrence_de_c` : dernier indice du caractère `c` dans le motif, ou `-1` s'il est absent ;
-- `max(1, ...)` : garantit que l'on avance :b[au moins d'une position].
-
-:::info 💡 Pourquoi `max(1, ...)` ?
-Il arrive que le caractère du texte soit présent dans le motif, mais à un indice :b[plus à droite que la différence]. Par exemple, si `motif[2]` (la lettre `R`) rencontre un `A`, la table donne `3` pour `A`. Le calcul `2 - 3 = -1` ferait reculer le motif. Cet alignement a déjà échoué et la table ne justifie ici aucun saut de plusieurs cases. `max(1, -1)` donne `1` : on essaie le départ suivant, comme dans la méthode naïve.
+:::reminder Du dessin au calcul
+Appelons `j` l’indice du désaccord dans le motif et `position` le dernier indice du mauvais caractère dans le motif. On avance de **`max(1, j - position)`** cases. Si la dernière occurrence est à droite de `j`, la différence est négative. Le minimum d’une case permet alors d’essayer le départ suivant.
 :::
 
 ### ✍️ Question 4 — Calculer les décalages
@@ -390,10 +256,10 @@ Colonne dans le texte, lettre lue, indice dans la table, décalage et prochain d
 ```
 
 :::collapsible Vérifier mon raisonnement
-La dernière lettre du motif a l’indice `3`. Comme le motif commence en colonne `2`, cette lettre arrive en colonne `2 + 3 = 5`, sous le `B` du texte. Le `B` du motif (indice `1`) est pour l’instant en colonne `2 + 1 = 3`. Pour le placer en colonne `5`, il faut avancer de `5 - 3 = 2` cases. La formule locale donne le même déplacement, `3 - 1 = 2`. Le nouveau départ vaut donc `2 + 2 = 4`. À cet indice, on peut lire `ABRA` en entier.
+Le désaccord est en colonne `2 + 3 = 5`, sous le `B` du texte. La table donne `1` pour `B`. On avance de `3 - 1 = 2` cases : le prochain départ est `2 + 2 = 4`.
 :::
 
-Dans les deux exercices suivants, tu vas répartir ce raisonnement entre deux fonctions. La première repère **où la comparaison échoue dans le motif**. La seconde utilise cette information pour calculer **de combien avancer**. La recherche complète réunira ensuite les deux résultats.
+Tu peux maintenant coder ces deux étapes : repérer le désaccord, puis calculer le déplacement.
 
 ### 🧪 Exercice 2 — Comparer depuis la droite
 
@@ -477,24 +343,7 @@ La fonction peut renvoyer `max(1, j - position)`.
 
 ## 6. Réunir les étapes : rechercher le motif
 
-Nous disposons maintenant de trois outils :
-
-| Fonction | Rôle |
-|---|---|
-| `derniere_occurrence(motif)` | :b[Prépare] une table à partir du motif. |
-| `premier_desaccord(texte, motif, debut)` | Compare :b[de droite à gauche] pour un alignement donné. |
-| `decalage_mauvais_caractere(j, c, dernier)` | Détermine de combien de positions :b[avancer]. |
-
-Reprends `ZZABRA` avec `debut = 0`. La comparaison renvoie `j = 3`. On lit alors le caractère du **texte** avec `texte[debut + j]`, soit `B`. La table donne `1` pour `B`, donc on avance de `2` et `debut` devient `2`. Au deuxième essai, la comparaison renvoie `-1` : toutes les lettres correspondent. La fonction de recherche peut alors renvoyer **`debut`, soit `2`**, l’indice demandé par l’énoncé.
-
-Voici comment enchaîner ces opérations sur un texte quelconque :
-
-1. Prétraiter le motif : mémoriser la dernière occurrence de chaque lettre.
-2. Placer le motif au début du texte (`debut = 0`).
-3. Comparer les caractères depuis la droite.
-4. Si tous les caractères correspondent, renvoyer `debut`.
-5. Sinon, déterminer le mauvais caractère, calculer le décalage et avancer.
-6. Recommencer tant que le motif tient dans le texte. Si rien n'est trouvé, renvoyer `-1`.
+Construis la table une seule fois. À chaque départ, `premier_desaccord` donne l’indice `j`. Si `j == -1`, tout le motif correspond : renvoie `debut`. Sinon, lis `c = texte[debut + j]` et ajoute à `debut` le décalage calculé. Arrête-toi dès que le motif dépasse la fin du texte.
 
 ### 🧪 Exercice 4 — Programmer la recherche simplifiée de Boyer-Moore
 
@@ -580,10 +429,7 @@ Si le désaccord est à l'indice `j` du motif, le caractère correspondant dans 
 
 ### ✍️ Question 5 — À quoi a servi le prétraitement ?
 
-Explique en quelques lignes :
-1. pourquoi on construit le dictionnaire :b[avant] la recherche ;
-2. pourquoi on n'a pas besoin de parcourir de nouveau le motif à chaque désaccord pour retrouver la dernière position d'une lettre ;
-3. dans quel cas ce dictionnaire pourrait être réutilisé pour plusieurs recherches.
+Pourquoi construire la table avant la première comparaison ? Explique comment elle servirait si tu cherchais le même motif dans un autre texte.
 
 ```reponse:bm-q-interet
 Écris ta réponse ici…
@@ -600,8 +446,3 @@ Pense à une application qui recherche le :b[même mot] dans un grand nombre de 
 | Compare le motif depuis la :b[gauche]. | Compare le motif depuis la :b[droite]. |
 | Après un échec, avance d':b[une position]. | Après un échec, peut avancer de :b[plusieurs positions]. |
 | Ne prépare pas de table. | :b[Prétraite le motif] avec un dictionnaire. |
-
-:::success ✅ À retenir
-:s[L'idée principale de Boyer-Moore est d'utiliser les informations connues sur le motif pour éviter certains alignements inutiles.] Le prétraitement transforme le motif en informations directement utilisables pour choisir les décalages.
-
-:::
