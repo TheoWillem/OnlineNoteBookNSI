@@ -182,6 +182,7 @@ function loadMonaco() {
 // ========================================
 // Le catalogue est désormais centralisé dans config.json.
 let courses = [];
+let routeVersion = 0;
 
 async function loadCourseConfig() {
     const response = await fetch('config.json', { cache: 'no-store' });
@@ -270,7 +271,7 @@ function handleCourseCardClick(event) {
     const course = courses.find(c => c.id === courseId);
     
     if (course) {
-        loadCourse(course);
+        navigateToCourse(course.id);
     }
 }
 
@@ -294,7 +295,7 @@ function cleanupEditors() {
  * @param {Object} course - Le cours
  * @returns {Promise<void>}
  */
-async function loadCourse(course) {
+async function loadCourse(course, version) {
     try {
         cleanupEditors();
         
@@ -306,6 +307,8 @@ async function loadCourse(course) {
         
         const markdown = await response.text();
         
+        if (version !== routeVersion) return;
+
         // Mettre à jour le titre avec l'icône
         DOMCache.courseTitle.textContent = `${course.icon} ${course.title}`;
         
@@ -328,6 +331,10 @@ async function loadCourse(course) {
         AppState.currentCourse = course;
         
     } catch (error) {
+        if (version !== routeVersion) return;
+        DOMCache.courseSelection.style.display = 'none';
+        DOMCache.courseContent.style.display = 'block';
+        DOMCache.homeButton.style.display = 'block';
         logError('Chargement cours', error);
         showCourseError(course.file, error.message);
     }
@@ -1163,6 +1170,31 @@ function setupModal() {
 // ========================================
 
 
+function navigateToCourse(id) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set('td', id);
+    else url.searchParams.delete('td');
+    url.hash = '';
+    if (url.href !== window.location.href) history.pushState(null, '', url);
+    renderCourseRoute();
+}
+
+function renderCourseRoute() {
+    const version = ++routeVersion;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get('td');
+    const course = courses.find(item => item.id === id);
+    if (course) {
+        loadCourse(course, version);
+        return;
+    }
+    if (id !== null) {
+        url.searchParams.delete('td');
+        history.replaceState(null, '', url);
+    }
+    goToHome();
+}
+
 /**
  * Retourne à la page d'accueil
  */
@@ -1198,7 +1230,7 @@ function setupHomeButton() {
     const homeBtn = document.getElementById('homeButton');
     
     if (homeBtn) {
-        homeBtn.addEventListener('click', goToHome);
+        homeBtn.addEventListener('click', () => navigateToCourse(null));
     }
 }
 
@@ -1460,6 +1492,8 @@ async function initializeApp() {
     try {
         await loadCourseConfig();
         loadCourseGrid();
+        window.addEventListener('popstate', renderCourseRoute);
+        renderCourseRoute();
     } catch (error) {
         logError('Catalogue de cours', error);
         DOMCache.courseGrid.textContent = 'Impossible de charger config.json. Lancez un serveur HTTP local et vérifiez le catalogue.';
