@@ -15,14 +15,13 @@
 - comparer des caractères :b[de droite à gauche] ;
 - construire une :b[table des dernières occurrences] à partir du motif ;
 - utiliser cette table pour :b[décaler le motif] après une différence ;
-- repérer un préfixe du motif qui permet de réutiliser une partie du suffixe déjà reconnu ;
 - programmer une recherche textuelle inspirée de :b[Boyer-Moore] avec la règle du mauvais caractère.
 :::
 
 :::reminder 📌 Ce qui est attendu
 L'objectif est de :s[comprendre le fonctionnement des décalages et l'intérêt du prétraitement du motif]. Nous n'étudierons pas la complexité mathématique de l'algorithme.
 
-Nous utilisons une :b[version simplifiée de Boyer-Moore], fondée uniquement sur la :b[règle du mauvais caractère]. L'algorithme complet utilise aussi une autre règle, dite :b[du bon suffixe], que nous explorerons à la main après la programmation.
+Nous utilisons une :b[version simplifiée de Boyer-Moore], fondée uniquement sur la :b[règle du mauvais caractère].
 :::
 
 ## 1. Chercher un motif dans un texte
@@ -594,53 +593,7 @@ Explique en quelques lignes :
 Pense à une application qui recherche le :b[même mot] dans un grand nombre de textes. Le motif ne change pas : sa table des dernières occurrences non plus.
 :::
 
-## 7. Quand le début du motif aide à réutiliser sa fin
-
-Jusqu’ici, après un désaccord, ton programme a utilisé une seule lettre du texte. Pourtant, en comparant depuis la droite, il a parfois déjà reconnu plusieurs lettres avant d’échouer, comme `RA` dans `AXRABRA`. La règle du bon suffixe exploite aussi ces lettres. Pour comprendre laquelle de leurs parties pourra rester alignée, observons les deux extrémités du motif.
-
-Un :b[préfixe] est un début du motif. Un :b[suffixe] en est une fin. Par exemple, `ABCAB` commence et finit par `AB`. On appelle :b[bord] un mot qui est à la fois préfixe et suffixe et qui est plus court que le motif entier.
-
-### Observer un décalage
-
-On cherche `ABCAB` dans `AXCABCAB`. Lis le premier alignement de droite à gauche. Un tiret indique une case hors du motif.
-
-| Indice du texte | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-|---|---|---|---|---|---|---|---|---|
-| Texte | A | X | C | A | B | C | A | B |
-| Premier essai | A | B | C | A | B | – | – | – |
-| Essai suivant | – | – | – | A | B | C | A | B |
-
-1. On reconnaît successivement `B`, `A` et `C`. Le suffixe déjà reconnu, lu dans le sens habituel, est donc `CAB`. À l'indice 1, le `B` du motif rencontre un `X`.
-2. Le motif ne contient aucune autre occurrence de `CAB`. Peut-on en réutiliser la fin ? Ses deux dernières lettres, `AB`, forment aussi le préfixe de `ABCAB`.
-3. Un départ en 1 échouerait dès l'indice 2 du texte (`C` au lieu de `B`). Un départ en 2 échouerait au même indice (`C` au lieu de `A`). Le premier départ compatible avec les lettres reconnues est donc 3. On conserve les deux lettres du chevauchement en décalant de `5 - 2 = 3`.
-
-:::reminder Deux règles pour choisir le décalage
-Après un désaccord, si un suffixe non vide a été reconnu, la règle du :b[bon suffixe] cherche d'abord à le réaligner avec son occurrence précédente la plus à droite dans le motif, précédée d'une lettre différente de celle du désaccord dans le motif (ou située au début du motif). À défaut, on garde la plus longue fin du suffixe reconnu qui soit un préfixe du motif. Si sa longueur est `k` et celle du motif `m`, on décale de `m - k`. Sans chevauchement, `k = 0`.
-
-Ces décalages dépendent seulement du motif et de l'indice du désaccord. On peut donc les préparer avant de lire le texte. Boyer-Moore retient le plus grand des deux décalages permis. Ici, le mauvais caractère propose 2, le bon suffixe propose 3. Si aucune lettre n'a été reconnue, le bon suffixe permet simplement d'avancer d'une case.
-:::
-
-### ✍️ Question 6 — Choisir le prochain alignement
-
-Sur papier, aligne `BANAB` sous les cinq premières lettres de `BXNABANAB`. Compare depuis la droite. Quel suffixe reconnais-tu avant le désaccord ? Parmi ses fins de longueurs 3, 2 et 1, laquelle peux-tu aligner avec le début du motif ? Calcule le décalage, puis vérifie ton nouvel alignement dans le texte.
-
-```reponse:bm-q-prefixe
-Indique le suffixe reconnu, le préfixe conservé, le décalage et l'indice de l'occurrence.
-```
-
-:::collapsible Indice 1
-Note les lettres qui coïncident et relis-les de gauche à droite.
-:::
-
-:::collapsible Indice 2
-Pour chaque longueur envisagée, compare les dernières lettres reconnues aux premières lettres du motif.
-:::
-
-:::collapsible Correction
-On reconnaît `NAB`, puis le `A` rencontre `X`. Ni `NAB` ni `AB` ne commencent le motif. On peut garder le `B` final. Le décalage vaut `5 - 1 = 4`. À partir de l'indice 4 du texte, on lit bien `BANAB`.
-:::
-
-## 8. Bilan et ouverture
+## 7. Bilan
 
 | Recherche naïve | Boyer-Moore (version étudiée) |
 |---|---|
@@ -651,19 +604,4 @@ On reconnaît `NAB`, puis le `A` rencontre `X`. Ni `NAB` ni `AB` ne commencent l
 :::success ✅ À retenir
 :s[L'idée principale de Boyer-Moore est d'utiliser les informations connues sur le motif pour éviter certains alignements inutiles.] Le prétraitement transforme le motif en informations directement utilisables pour choisir les décalages.
 
-La version programmée utilise uniquement le :b[mauvais caractère] ; la version complète tient également compte du :b[bon suffixe]. Nous n'avons pas besoin de calculer le coût de ces algorithmes.
-:::
-
-### ⭐ Pour aller plus loin (facultatif)
-
-Dans notre fonction `recherche_bm`, la table est reconstruite à chaque appel.
-
-Une application doit chercher le même motif dans 500 documents différents. Comment pourrais-tu modifier le programme pour :b[construire cette table une seule fois], puis la réutiliser ?
-
-```reponse:bm-q-aller-plus-loin
-Propose ton idée (quelques lignes suffisent).
-```
-
-:::collapsible ✅ Piste de réponse
-On pourrait calculer `dernier = derniere_occurrence(motif)` une seule fois, puis passer `dernier` en paramètre à une fonction de recherche pour chaque document. Le prétraitement serait donc réutilisé.
 :::
