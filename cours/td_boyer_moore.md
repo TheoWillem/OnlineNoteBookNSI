@@ -254,6 +254,8 @@ Lorsqu'une comparaison échoue, on observe le :b[caractère du texte qui ne corr
 
 On cherche sa dernière occurrence dans le motif pour savoir de combien de positions le décaler vers la droite.
 
+Pour lire les alignements, imagine le texte écrit sur une feuille et le motif sur une bande de papier que tu peux faire glisser. Les numéros des cases du **texte** restent sur la feuille. Les indices du **motif** voyagent avec la bande. Si la bande commence en colonne `debut`, sa lettre d’indice `j` se trouve sous la colonne `debut + j` du texte. C’est cette colonne que l’on observe quand deux lettres diffèrent.
+
 ### Situation A — Le caractère n'existe pas dans le motif
 
 Cherchons `"ABRA"` dans `"ZZZZZZZZABRA"`.
@@ -322,7 +324,9 @@ Garde le doigt sur le `B` du **texte**, en colonne `3` : cette lettre reste fixe
 
 **D’où vient `3 - 1 = 2` ?** Le `B` du motif était en colonne `1`. Il doit arriver en colonne `3`. De `1` à `2`, puis de `2` à `3`, il parcourt deux cases. Avec un départ quelconque, le même écart sépare les colonnes `debut + 1` et `debut + 3`. C’est pourquoi on peut soustraire directement les deux indices **dans le motif** : l’indice du désaccord moins l’indice du `B` à réaligner.
 
-Si la lettre figure plusieurs fois dans le motif, choisir son occurrence la plus à droite donne le plus petit déplacement qui puisse l’aligner depuis la gauche. Choisir d’emblée une occurrence plus à gauche risquerait de sauter un départ possible.
+On peut retrouver le calcul avec une addition à trou : **colonne de départ du B + déplacement = colonne à atteindre**, donc `1 + ? = 3`. La soustraction répond à cette question. Les nombres `1`, `2`, `3` désignent trois colonnes, mais il n’y a que **deux passages** entre elles.
+
+Pourquoi chercher la *dernière* occurrence de la lettre ? Imagine que le motif soit `BBRA`. Ses deux `B` se trouvent aux indices 0 et 1. Pour rejoindre un `B` du texte en colonne 3, celui d’indice 1 demande deux pas, celui d’indice 0 en demande trois. En avançant directement de trois pas, on sauterait l’alignement à deux pas avant même de l’avoir vérifié. Reprenons maintenant notre motif `ABRA` après son déplacement de deux cases.
 
 ```text
 Indices : 012345
@@ -333,6 +337,15 @@ Motif   :   ABRA
 Le motif est trouvé à l'indice :g[`2`].
 
 ### La règle du mauvais caractère
+
+**Pourquoi représenter l’absence par `-1` ?** Sur ta bande de papier, imagine une case supplémentaire juste avant la première lettre. La première lettre porte le numéro `0` : la case imaginaire à sa gauche porte donc le numéro `-1`. Quand le caractère du texte est absent du motif, fais glisser cette case imaginaire sous lui. Où se trouve alors la première vraie lettre du motif ? **Juste après le caractère absent**, exactement là où l’on voulait reprendre. Cette case sert au raisonnement ; le programme ne crée aucune case supplémentaire.
+
+| Où a-t-on rencontré la lettre absente ? | Déplacement de la case imaginaire | Saut obtenu |
+|---|---|---|
+| Face à l’indice `3` du motif | De `-1` à `3` : quatre pas | `4` |
+| Face à l’indice `1` du même motif | De `-1` à `1` : deux pas | `2` |
+
+Le motif a quatre lettres dans les deux lignes. Sa longueur reste donc la même, alors que le saut change. Si tu préfères raisonner sans case imaginaire, tu peux écrire deux branches : quand la lettre est absente, avance de `j + 1` ; quand elle est présente, consulte son indice. La convention `-1` permet de réunir ces deux calculs.
 
 Les deux situations se rejoignent dans une seule soustraction. Pour une lettre présente à gauche du désaccord, `j - position` mesure la distance à parcourir. Pour une lettre absente, choisir `position = -1` donne exactement `j - (-1) = j + 1`, le saut justifié dans la situation A. Si on mettait la longueur `4` à la place, on obtiendrait par exemple `3 - 4 = -1` alors qu’on vient de justifier un saut de quatre cases.
 
@@ -368,6 +381,20 @@ Complète les quatre lignes et explique pourquoi le dernier décalage vaut au mo
 :::collapsible 💡 Indice
 Si un caractère n'existe pas dans le motif, sa dernière occurrence vaut `-1`. Puis calcule `max(1, j - position)`.
 :::
+
+### Vérifie que tu sais passer du décalage au prochain départ
+
+Dans `ZZZZABRA`, suppose que tu examines le départ `2` avec le motif `ABRA`. Dessine les deux lignes sur ton brouillon. Sous quelle colonne du texte se trouve la dernière lettre du motif ? Quelle lettre du texte y lis-tu ? Utilise la table pour calculer **de combien** avancer, puis indique **à quel indice** reprendre.
+
+```reponse:bm-q-prochain-depart
+Colonne dans le texte, lettre lue, indice dans la table, décalage et prochain départ…
+```
+
+:::collapsible Vérifier mon raisonnement
+La dernière lettre du motif a l’indice `3`. Comme le motif commence en colonne `2`, cette lettre arrive en colonne `2 + 3 = 5`, sous le `B` du texte. Le `B` du motif (indice `1`) est pour l’instant en colonne `2 + 1 = 3`. Pour le placer en colonne `5`, il faut avancer de `5 - 3 = 2` cases. La formule locale donne le même déplacement, `3 - 1 = 2`. Le nouveau départ vaut donc `2 + 2 = 4`. À cet indice, on peut lire `ABRA` en entier.
+:::
+
+Dans les deux exercices suivants, tu vas répartir ce raisonnement entre deux fonctions. La première repère **où la comparaison échoue dans le motif**. La seconde utilise cette information pour calculer **de combien avancer**. La recherche complète réunira ensuite les deux résultats.
 
 ### 🧪 Exercice 2 — Comparer depuis la droite
 
