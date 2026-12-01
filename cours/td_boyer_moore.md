@@ -152,7 +152,7 @@ def recherche_naive(texte, motif):
 
 ## 3. L'idée de Boyer-Moore : comparer depuis la droite
 
-Boyer-Moore cherche lui aussi un motif, mais utilise deux idées particulièrement intéressantes :
+Dans ta fonction `recherche_naive`, chaque échec fait avancer `debut` d’une case. Reprenons la question 2 avec le même objectif : trouver la première occurrence. Peut-on parfois éliminer plusieurs départs d’un seul coup, en expliquant pourquoi chacun échouerait ? Boyer-Moore utilise deux idées :
 
 1. :b[Comparer en commençant par la fin du motif] (de droite à gauche).
 2. Après une différence, :b[décaler le motif de plusieurs positions lorsque c'est possible], au lieu d'avancer systématiquement d'une seule position.
@@ -193,7 +193,9 @@ Le dictionnaire correspondant est :
 {"A": 3, "B": 1, "R": 2}
 ```
 
-Si un caractère n'est :b[pas présent] dans le motif, on considérera que sa dernière occurrence est `-1`.
+Que doit contenir la table pour `Z` ? On a parcouru `ABRA` sans jamais lire de `Z`, donc on ne crée aucune entrée pour cette lettre. Plus tard, quand on interrogera le dictionnaire, on utilisera `dernier.get("Z", -1)`. La valeur `-1` signifie ici « aucun indice trouvé ». Les indices du motif commencent à `0`, donc aucune lettre ne peut avoir cette position dans notre table. On ne lit jamais `motif[-1]` pour traiter une absence : en Python, cette écriture lirait la dernière lettre.
+
+La table décrit **où sont les lettres**. Pour savoir **de combien avancer**, il manque encore une information : à quel endroit la comparaison a-t-elle échoué ? Les deux situations suivantes vont montrer le lien.
 
 ### ✍️ Question 3 — Construire une table à la main
 
@@ -268,7 +270,7 @@ Nous comparons d'abord le dernier `A` du motif (indice `3`) au `Z` du texte (ind
 
 Or :b[`Z` est absent du motif]. Aucun alignement qui conserve ce `Z` dans l'espace couvert par les quatre lettres du motif ne pourra fonctionner.
 
-On peut donc :b[décaler le motif de 4 positions] :
+Essaie mentalement les départs `1`, `2` et `3`. Dans les trois cas, une lettre de `ABRA` tombe encore sous le `Z` de la colonne `3`. Le premier départ qui laisse ce `Z` derrière le motif est `4`, la colonne juste après lui. Depuis le départ `0`, cela fait **4 cases** :
 
 ```text
 Indices : 012345678901
@@ -292,6 +294,10 @@ La recherche naïve aurait essayé les positions de départ `0`, `1`, `2`, `3`, 
 Ici, la version simplifiée de Boyer-Moore ne teste que les :g[positions `0`, `4` et `8`]. Le prétraitement permet d'éviter des alignements inutiles.
 :::
 
+**Est-ce toujours la longueur du motif ?** Essaie maintenant `ABRA` sur le texte `AXRABRA`. En comparant depuis la droite, le dernier `A` puis le `R` correspondent. C’est seulement à l’indice `j = 1` que le `B` rencontre `X`. Pour dépasser ce `X`, il suffit d’avancer le début de **2 cases**. La recherche reprend au départ `2` et doit encore vérifier les lettres. Un saut systématique de 4 passerait même au-delà de l’occurrence qui commence à l’indice `3` !
+
+En général, le caractère absent est dans la colonne `debut + j` du texte. Le premier départ après lui est `debut + j + 1` : on a avancé de `j + 1` cases. On retrouve la longueur du motif seulement quand le désaccord porte sur sa dernière lettre.
+
 ### Situation B — Le caractère existe dans le motif
 
 Cherchons maintenant `"ABRA"` dans `"ZZABRA"`.
@@ -306,7 +312,17 @@ Motif   : ABRA
 
 Le mauvais caractère est :b[`B`]. Dans le motif `"ABRA"`, sa dernière occurrence est à l'indice :b[`1`].
 
-On souhaite aligner ce `B` avec celui du texte : il faut donc décaler de :b[`3 - 1 = 2`] positions.
+Garde le doigt sur le `B` du **texte**, en colonne `3` : cette lettre reste fixe. Fais glisser le **motif** vers la droite. Voici ce qui passe sous ton doigt :
+
+| Départ du motif | Lettre du motif sous le `B` du texte | Conclusion |
+|---|---|---|
+| `0` | `motif[3]`, soit `A` | Désaccord. |
+| `1` | `motif[2]`, soit `R` | Ce départ échouerait aussi. |
+| `2` | `motif[1]`, soit `B` | Les deux `B` sont alignés. Il reste à vérifier le reste du motif. |
+
+**D’où vient `3 - 1 = 2` ?** Le `B` du motif était en colonne `1`. Il doit arriver en colonne `3`. De `1` à `2`, puis de `2` à `3`, il parcourt deux cases. Avec un départ quelconque, le même écart sépare les colonnes `debut + 1` et `debut + 3`. C’est pourquoi on peut soustraire directement les deux indices **dans le motif** : l’indice du désaccord moins l’indice du `B` à réaligner.
+
+Si la lettre figure plusieurs fois dans le motif, choisir son occurrence la plus à droite donne le plus petit déplacement qui puisse l’aligner depuis la gauche. Choisir d’emblée une occurrence plus à gauche risquerait de sauter un départ possible.
 
 ```text
 Indices : 012345
@@ -317,6 +333,8 @@ Motif   :   ABRA
 Le motif est trouvé à l'indice :g[`2`].
 
 ### La règle du mauvais caractère
+
+Les deux situations se rejoignent dans une seule soustraction. Pour une lettre présente à gauche du désaccord, `j - position` mesure la distance à parcourir. Pour une lettre absente, choisir `position = -1` donne exactement `j - (-1) = j + 1`, le saut justifié dans la situation A. Si on mettait la longueur `4` à la place, on obtiendrait par exemple `3 - 4 = -1` alors qu’on vient de justifier un saut de quatre cases.
 
 Si la différence est détectée à l'indice `j` du motif et que le caractère du texte est `c`, on calcule :
 
@@ -329,7 +347,7 @@ décalage = max(1, j - dernière_occurrence_de_c)
 - `max(1, ...)` : garantit que l'on avance :b[au moins d'une position].
 
 :::info 💡 Pourquoi `max(1, ...)` ?
-Il arrive que le caractère du texte soit présent dans le motif, mais à un indice :b[plus à droite que la différence]. Le calcul `j - dernière_occurrence_de_c` pourrait alors être nul ou négatif. On avance tout de même d'une position.
+Il arrive que le caractère du texte soit présent dans le motif, mais à un indice :b[plus à droite que la différence]. Par exemple, si `motif[2]` (la lettre `R`) rencontre un `A`, la table donne `3` pour `A`. Le calcul `2 - 3 = -1` ferait reculer le motif. Cet alignement a déjà échoué et la table ne justifie ici aucun saut de plusieurs cases. `max(1, -1)` donne `1` : on essaie le départ suivant, comme dans la méthode naïve.
 :::
 
 ### ✍️ Question 4 — Calculer les décalages
@@ -441,7 +459,9 @@ Nous disposons maintenant de trois outils :
 | `premier_desaccord(texte, motif, debut)` | Compare :b[de droite à gauche] pour un alignement donné. |
 | `decalage_mauvais_caractere(j, c, dernier)` | Détermine de combien de positions :b[avancer]. |
 
-L'algorithme complet de cette version simplifiée est :
+Reprends `ZZABRA` avec `debut = 0`. La comparaison renvoie `j = 3`. On lit alors le caractère du **texte** avec `texte[debut + j]`, soit `B`. La table donne `1` pour `B`, donc on avance de `2` et `debut` devient `2`. Au deuxième essai, la comparaison renvoie `-1` : toutes les lettres correspondent. La fonction de recherche peut alors renvoyer **`debut`, soit `2`**, l’indice demandé par l’énoncé.
+
+Voici comment enchaîner ces opérations sur un texte quelconque :
 
 1. Prétraiter le motif : mémoriser la dernière occurrence de chaque lettre.
 2. Placer le motif au début du texte (`debut = 0`).
@@ -548,6 +568,8 @@ Pense à une application qui recherche le :b[même mot] dans un grand nombre de 
 :::
 
 ## 7. Quand le début du motif aide à réutiliser sa fin
+
+Jusqu’ici, après un désaccord, ton programme a utilisé une seule lettre du texte. Pourtant, en comparant depuis la droite, il a parfois déjà reconnu plusieurs lettres avant d’échouer, comme `RA` dans `AXRABRA`. La règle du bon suffixe exploite aussi ces lettres. Pour comprendre laquelle de leurs parties pourra rester alignée, observons les deux extrémités du motif.
 
 Un :b[préfixe] est un début du motif. Un :b[suffixe] en est une fin. Par exemple, `ABCAB` commence et finit par `AB`. On appelle :b[bord] un mot qui est à la fois préfixe et suffixe et qui est plus court que le motif entier.
 
