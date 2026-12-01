@@ -4,6 +4,10 @@
   <p>Suivre ses modifications, travailler sur une branche, récupérer les changements des autres et résoudre un conflit.</p>
 </div>
 
+:::info Lien avec le Bulletin officiel — Projets en NSI
+Le programme prévoit la réalisation de projets en équipe. Dans ce TD hors programme, Git et GitHub servent à conserver l’historique des contributions et à réunir le travail de plusieurs personnes. [Programme de Première NSI](https://www.education.gouv.fr/bo/19/Special1/MENE1901633A.htm)
+:::
+
 :::note 🎯 Objectifs du TD
 
 À la fin de ce TD, tu dois être capable de :

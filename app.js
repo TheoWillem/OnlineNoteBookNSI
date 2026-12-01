@@ -203,8 +203,7 @@ async function loadCourseConfig() {
             title: item.titre,
             icon: item.icone || '📚',
             description: item.description || '',
-            level: item.niveau || '',
-            duration: item.duree_estimee || ''
+            level: item.niveau || ''
         };
     });
 }

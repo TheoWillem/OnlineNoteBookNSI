@@ -1,6 +1,10 @@
 <!-- filepath: /home/theo/Documents/perso/testSiteWebCours/cours/listes.md -->
 # Les listes en Python
 
+:::info Attendus du Bulletin officiel — Première NSI
+Représenter un tableau par une liste Python, accéder à un élément par son indice et parcourir les éléments pour les traiter. [Programme de Première NSI](https://www.education.gouv.fr/bo/19/Special1/MENE1901633A.htm)
+:::
+
 ## 1. Les listes : une structure de données
 
 Une **liste** est une structure de données qui permet de stocker plusieurs valeurs dans une seule variable.

@@ -1,3 +1,9 @@
+# Parcourir des séquences avec une boucle
+
+:::info Attendus du Bulletin officiel — Première NSI
+Parcourir les éléments d’un tableau et utiliser une boucle pour traiter chacun d’eux. Le TD réinvestit ce parcours sur des chaînes puis combine deux boucles. [Programme de Première NSI](https://www.education.gouv.fr/bo/19/Special1/MENE1901633A.htm)
+:::
+
 :::details La boucle `for` avec les listes
 
 Les boucles `for` sont souvent utilisées pour parcourir les éléments d'une liste. Voici un exemple :

@@ -1,5 +1,9 @@
 # La Prgrammation Orientée Objet (POO)  
 
+:::info Attendus du Bulletin officiel — Terminale NSI
+Écrire une classe, créer plusieurs objets de cette classe et utiliser leurs attributs et leurs méthodes. Distinguer les données propres à chaque instance du comportement défini par la classe. [Programme de Terminale NSI](https://cache.media.education.gouv.fr/file/SPE8_MENJ_25_7_2019/93/3/spe247_annexe_1158933.pdf)
+:::
+
 ---
 
 👾 **Bienvenue dans le monde de la POO !**

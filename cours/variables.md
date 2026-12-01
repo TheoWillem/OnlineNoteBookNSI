@@ -8,6 +8,10 @@
 
 </div>
 
+:::info Attendus du Bulletin officiel — Première NSI
+Suivre les valeurs que prennent les variables au fil des affectations. Utiliser des expressions arithmétiques pour calculer une nouvelle valeur à partir des précédentes. [Programme de Première NSI](https://www.education.gouv.fr/bo/19/Special1/MENE1901633A.htm)
+:::
+
 :::note 🎯 Objectifs de la séance
 
 À la fin de ce chapitre, je suis capable de :

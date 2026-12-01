@@ -1,5 +1,9 @@
 # MINI-Projet : Devine le nombre
 
+:::info Attendus du Bulletin officiel — Première NSI
+Combiner boucle conditionnelle, tests et appels de fonctions dans un programme. Vérifier son comportement sur plusieurs essais, notamment lorsque le joueur trouve le nombre. [Programme de Première NSI](https://www.education.gouv.fr/bo/19/Special1/MENE1901633A.htm)
+:::
+
 L'objectif de ce **mini-projet** est de créer un **jeu simple** où l'ordinateur choisit un **nombre aléatoire**, et le joueur doit **deviner ce nombre** en recevant successivement des indices *+* ou *-*.
 
 Pour cela, nous allons utiliser les concepts suivants :

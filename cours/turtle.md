@@ -1,4 +1,8 @@
-# Dé## 1. Démarrer avec turtle
+# Dessiner avec turtle
+
+:::info Attendus du Bulletin officiel — Première NSI
+Utiliser les fonctions d’une bibliothèque pour résoudre un problème. Ici, on choisit et on enchaîne les instructions de déplacement et de tracé pour reproduire une figure. [Programme de Première NSI](https://www.education.gouv.fr/bo/19/Special1/MENE1901633A.htm)
+:::
 
 ```python-static
 import turtle          # On importe le module

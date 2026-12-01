@@ -4,6 +4,10 @@
   <p>Répéter un bloc d'instructions, utiliser un compteur avec <code>for</code> et <code>range()</code>, parcourir des chaînes de caractères et découvrir les répétitions conditionnelles avec <code>while</code>.</p>
 </div>
 
+:::info Attendus du Bulletin officiel — Première NSI
+Choisir entre un parcours borné et une boucle commandée par une condition. Suivre la valeur des variables pour expliquer ce que produit chaque itération. [Programme de Première NSI](https://www.education.gouv.fr/bo/19/Special1/MENE1901633A.htm)
+:::
+
 :::note 🎯 Objectifs de la séance
 
 À la fin de ce chapitre, je suis capable de :

@@ -2,8 +2,12 @@
   <span class="eyebrow">PREMIÈRE NSI · CHAPITRE XX</span>
   <h1>🧭 Titre du chapitre</h1>
   <p>Une phrase courte pour introduire la notion.</p>
-  <div class="lesson-meta"><span>⏱ 1 h</span><span>🎯 Niveau</span><span>🧪 3 exercices</span></div>
+  <div class="lesson-meta"><span>🎯 Niveau</span><span>🧪 3 exercices</span></div>
 </div>
+
+:::info Attendus du Bulletin officiel — [niveau]
+[Résumer la capacité travaillée et ajouter le lien vers la rubrique du programme officiel.]
+:::
 
 :::note 🎯 Objectifs
 À la fin de la séance, je sais :

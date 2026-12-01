@@ -1,5 +1,9 @@
 # Morpion (Tic-Tac-Toe)
 
+:::info Attendus du Bulletin officiel — Première NSI
+Décomposer un projet en tâches et représenter des données dans un tableau. Ici, la grille permet de mémoriser les coups et de tester les conditions de fin de partie. [Programme de Première NSI](https://www.education.gouv.fr/bo/19/Special1/MENE1901633A.htm)
+:::
+
 ## Description du jeu
 Le morpion est un jeu à deux joueurs qui se joue sur une grille de 3x3 cases. Chaque joueur choisit un symbole (X ou O) et place son symbole dans une case vide à tour de rôle. Le premier joueur à aligner trois de ses symboles horizontalement, verticalement ou en diagonale gagne la partie. Si toutes les cases sont remplies sans qu'un joueur ait aligné trois symboles, la partie est déclarée nulle.
 

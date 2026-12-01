@@ -1,5 +1,9 @@
 # Introduction à Python
 
+:::info Attendus du Bulletin officiel — Première NSI
+Écrire et exécuter un programme simple. Pour commencer, prévoir ce qu’une suite d’instructions affiche puis comparer cette prévision au résultat de l’exécution. [Programme de Première NSI](https://www.education.gouv.fr/bo/19/Special1/MENE1901633A.htm)
+:::
+
 Python est un **langage de programmation** très utilisé pour :
 - apprendre à programmer car sa syntaxe est **simple** et proche du langage naturel
 - le web, la data, l’Intelligence artificielle, la recherche, etc.

@@ -59,8 +59,7 @@ OnlineNoteBookNSI/
   "icone": "🧭",
   "description": "Une phrase pour présenter le cours.",
   "fichier": "mon-chapitre.md",
-  "niveau": "Première NSI",
-  "duree_estimee": "1 h"
+  "niveau": "Première NSI"
 }
 ```
 
@@ -73,9 +72,11 @@ OnlineNoteBookNSI/
   <span class="eyebrow">PREMIÈRE NSI · CHAPITRE 1</span>
   <h1>📦 Les variables</h1>
   <p>Une brève introduction.</p>
-  <div class="lesson-meta"><span>⏱ 1 h</span><span>🎯 Débutant</span></div>
+  <div class="lesson-meta"><span>🎯 Débutant</span></div>
 </div>
 ```
+
+Placez immédiatement sous le bandeau un encadré `:::info` qui résume les attendus du Bulletin officiel pour le sujet et renvoie au programme du niveau concerné.
 
 ### Encadrés Markdown
 

@@ -2,7 +2,7 @@
   <span class="eyebrow">TERMINALE NSI · ALGORITHMIQUE</span>
   <h1>🔎 TD — Recherche textuelle : Boyer-Moore</h1>
   <p>Comment retrouver un motif dans un texte sans vérifier chaque position une par une ? Découvrir les décalages de Boyer-Moore, comprendre l'intérêt du prétraitement et programmer une recherche guidée en Python.</p>
-  <div class="lesson-meta"><span>⏱ 60–75 min</span><span>🧠 Simulations à la main</span><span>🐍 Python</span></div>
+  <div class="lesson-meta"><span>🧠 Simulations à la main</span><span>🐍 Python</span></div>
 </div>
 
 :::info Attendus du Bulletin officiel — Terminale NSI

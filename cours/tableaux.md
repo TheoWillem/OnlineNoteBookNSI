@@ -4,6 +4,10 @@
   <p>Rassembler plusieurs valeurs, accéder à un élément grâce à son indice, parcourir les données, construire de nouveaux tableaux et représenter une grille à deux dimensions.</p>
 </div>
 
+:::info Attendus du Bulletin officiel — Première NSI
+Lire et modifier une valeur à partir de son indice, parcourir un tableau et construire un tableau par compréhension. Utiliser deux indices pour accéder à une case d’une grille. [Programme de Première NSI](https://www.education.gouv.fr/bo/19/Special1/MENE1901633A.htm)
+:::
+
 :::note 🎯 Objectifs de la séance
 
 À la fin de ce chapitre, je suis capable de :
