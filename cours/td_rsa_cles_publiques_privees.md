@@ -2,7 +2,6 @@
   <span class="eyebrow">TERMINALE NSI · CRYPTOGRAPHIE</span>
   <h1>🔐 Mini-TD — Découvrir RSA et générer ses clés</h1>
   <p>Comprendre les clés publiques et privées, générer une paire RSA et apprendre à identifier et vérifier ses clés sous Windows et Linux.</p>
-  <div class="lesson-meta"><span>💻 Windows / Linux</span><span>🗝️ Manipulation en terminal</span></div>
 </div>
 
 :::info Attendus du Bulletin officiel — Terminale NSI

@@ -72,7 +72,6 @@ OnlineNoteBookNSI/
   <span class="eyebrow">PREMIÈRE NSI · CHAPITRE 1</span>
   <h1>📦 Les variables</h1>
   <p>Une brève introduction.</p>
-  <div class="lesson-meta"><span>🎯 Débutant</span></div>
 </div>
 ```
 
