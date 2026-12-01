@@ -1,0 +1,584 @@
+<div class="lesson-hero">
+  <span class="eyebrow">TERMINALE NSI · ALGORITHMIQUE</span>
+  <h1>🔎 TD — Recherche textuelle : Boyer-Moore</h1>
+  <p>Comment retrouver un motif dans un texte sans vérifier chaque position une par une ? Découvrir les décalages de Boyer-Moore, comprendre l'intérêt du prétraitement et programmer une recherche guidée en Python.</p>
+  <div class="lesson-meta"><span>⏱ 60–75 min</span><span>🧠 Simulations à la main</span><span>🐍 Python</span></div>
+</div>
+
+:::info Attendus du Bulletin officiel — Terminale NSI
+Étudier la recherche d’un motif avec Boyer-Moore et expliquer l’intérêt de préparer le motif avant la recherche. L’étude du coût ne peut pas être exigée. [Programme de Terminale NSI, rubrique Algorithmique](https://cache.media.education.gouv.fr/file/SPE8_MENJ_25_7_2019/93/3/spe247_annexe_1158933.pdf)
+:::
+
+:::note 🎯 Objectifs
+À la fin de ce TD, je sais :
+- définir un :b[texte], un :b[motif] et une :b[occurrence] ;
+- expliquer comment fonctionne la :b[recherche naïve] d'un motif ;
+- comparer des caractères :b[de droite à gauche] ;
+- construire une :b[table des dernières occurrences] à partir du motif ;
+- utiliser cette table pour :b[décaler le motif] après une différence ;
+- repérer un préfixe du motif qui permet de réutiliser une partie du suffixe déjà reconnu ;
+- programmer une recherche textuelle inspirée de :b[Boyer-Moore] avec la règle du mauvais caractère.
+:::
+
+:::reminder 📌 Ce qui est attendu
+L'objectif est de :s[comprendre le fonctionnement des décalages et l'intérêt du prétraitement du motif]. Nous n'étudierons pas la complexité mathématique de l'algorithme.
+
+Nous utilisons une :b[version simplifiée de Boyer-Moore], fondée uniquement sur la :b[règle du mauvais caractère]. L'algorithme complet utilise aussi une autre règle, dite :b[du bon suffixe], que nous explorerons à la main après la programmation.
+:::
+
+## 1. Chercher un motif dans un texte
+
+Un :b[motif] est une petite chaîne de caractères que l'on souhaite retrouver dans une chaîne plus longue, appelée :b[texte].
+
+```python
+texte = "BANANES"
+motif = "ANA"
+```
+
+Dans cet exemple, le motif `"ANA"` apparaît dans le texte à partir de l':b[indice `1`]. On dit qu'il possède une :b[occurrence] à cet indice.
+
+| Indice dans le texte | `0` | `1` | `2` | `3` | `4` | `5` | `6` |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Caractère | `B` | `A` | `N` | `A` | `N` | `E` | `S` |
+
+Pour ce TD, une fonction de recherche renverra :
+- l'indice de la :b[première occurrence] si elle existe ;
+- `-1` si le motif n'apparaît pas dans le texte.
+
+:::info 💡 Une fonction Python existe déjà
+`"BANANES".find("ANA")` renvoie `1` et `"BANANES".find("XYZ")` renvoie `-1`. Nous allons comprendre et programmer un algorithme de recherche plutôt que d'utiliser directement `find`.
+:::
+
+### ✍️ Question 1 — Repérer des occurrences
+
+Sans exécuter de code, détermine l'indice de la première occurrence du motif dans chaque texte :
+
+| Texte | Motif | Premier indice (ou `-1`) |
+|---|---|---|
+| `"INFORMATIQUE"` | `"MAT"` | À compléter |
+| `"ABRACADABRA"` | `"BRA"` | À compléter |
+| `"ALGORITHME"` | `"PY"` | À compléter |
+
+```reponse:bm-q-occurrences
+Écris ici les trois indices et explique brièvement ton raisonnement.
+```
+
+:::collapsible 💡 Indice
+Les indices commencent à `0`. Pour `"INFORMATIQUE"`, le `M` de `"MAT"` se trouve à l'indice `5`.
+:::
+
+## 2. Une première méthode : la recherche naïve
+
+Une première idée consiste à :b[placer le motif au début du texte], comparer ses caractères à ceux du texte, puis :b[avancer d'une position] si les caractères ne correspondent pas.
+
+On répète jusqu'à trouver le motif ou atteindre la fin du texte.
+
+```python
+# Exemple à observer : tu n'as pas à modifier ce code.
+def recherche_naive(texte, motif):
+    """Renvoie l'indice de la première occurrence, ou -1."""
+    if motif == "":
+        return 0
+
+    for debut in range(len(texte) - len(motif) + 1):
+        j = 0
+        while j < len(motif) and texte[debut + j] == motif[j]:
+            j += 1
+        if j == len(motif):
+            return debut
+    return -1
+
+print(recherche_naive("ABRACADABRA", "CAD"))  # 4
+print(recherche_naive("ABRACADABRA", "XYZ"))  # -1
+```
+
+:::reminder 🧠 Comment fonctionne cette méthode ?
+- `debut` est l'indice auquel on :b[aligne le début du motif] dans le texte.
+- `j` désigne le caractère du motif que l'on compare.
+- On compare ici de :b[gauche à droite] : `j = 0`, puis `1`, puis `2`, etc.
+- Après un échec, le motif repart :b[une position plus loin].
+:::
+
+### ✍️ Question 2 — Le problème de cette méthode
+
+On cherche `"ABRA"` dans `"ZZZZZZZZABRA"`.
+
+1. À quels indices la recherche naïve commence-t-elle à essayer d'aligner le motif avant de le trouver ?
+2. Quand un caractère `Z` ne correspond pas au motif, est-il utile de tester immédiatement toutes les positions suivantes ?
+
+```reponse:bm-q-naive
+Écris ta réponse ici…
+```
+
+:::collapsible 💡 Indice
+La première occurrence de `"ABRA"` commence à l'indice `8`. La méthode naïve essaie les débuts `0`, `1`, `2`, etc.
+:::
+
+## 3. L'idée de Boyer-Moore : comparer depuis la droite
+
+Boyer-Moore cherche lui aussi un motif, mais utilise deux idées particulièrement intéressantes :
+
+1. :b[Comparer en commençant par la fin du motif] (de droite à gauche).
+2. Après une différence, :b[décaler le motif de plusieurs positions lorsque c'est possible], au lieu d'avancer systématiquement d'une seule position.
+
+Prenons le motif `"ABRA"`, de longueur `4`.
+
+```text
+Indices du motif : 0 1 2 3
+Motif            : A B R A
+                              ← on compare dans ce sens
+```
+
+On commence donc par `motif[3]`, puis on examine `motif[2]`, `motif[1]` et `motif[0]` tant que les caractères correspondent.
+
+Mais :b[comment savoir de combien de positions décaler le motif après une différence ?] C'est le rôle du prétraitement.
+
+## 4. Prétraiter le motif : mémoriser la dernière occurrence
+
+:s[Le prétraitement consiste à analyser le motif avant de commencer la recherche.]
+
+Pour chaque caractère du motif, on mémorise :b[le plus grand indice auquel il apparaît dans le motif]. On obtient un dictionnaire appelé ici :b[table des dernières occurrences].
+
+Avec le motif `"ABRA"` :
+
+| Indice | `0` | `1` | `2` | `3` |
+|:---:|:---:|:---:|:---:|:---:|
+| Caractère | `A` | `B` | `R` | `A` |
+
+Le caractère `A` apparaît deux fois : aux indices `0` et `3`. On mémorise :b[`3`] parce qu'il s'agit de sa dernière occurrence.
+
+| Caractère | `A` | `B` | `R` |
+|:---:|:---:|:---:|:---:|
+| Dernier indice | `3` | `1` | `2` |
+
+Le dictionnaire correspondant est :
+
+```python
+{"A": 3, "B": 1, "R": 2}
+```
+
+Si un caractère n'est :b[pas présent] dans le motif, on considérera que sa dernière occurrence est `-1`.
+
+### ✍️ Question 3 — Construire une table à la main
+
+Construis la table des dernières occurrences du motif :b[`"BANANE"`]. Attention : certaines lettres apparaissent plusieurs fois.
+
+| Caractère | `B` | `A` | `N` | `E` |
+|:---:|:---:|:---:|:---:|:---:|
+| Dernier indice | ? | ? | ? | ? |
+
+```reponse:bm-q-table
+Écris les quatre indices, puis le dictionnaire Python correspondant.
+```
+
+:::collapsible 💡 Indice
+Écris d'abord les indices de chaque lettre : `B A N A N E` correspond aux indices `0 1 2 3 4 5`. Pour chaque lettre, conserve le plus grand indice.
+:::
+
+### 🧪 Exercice 1 — Programmer le prétraitement
+
+Écris la fonction `derniere_occurrence(motif)` qui construit et :g[renvoie le dictionnaire] des derniers indices de chaque caractère du motif.
+
+Parcours le motif :b[de gauche à droite] avec une boucle. À chaque caractère, mets à jour sa position dans le dictionnaire. Les nouvelles positions remplacent les anciennes.
+
+```python:ex-bm-table
+
+def derniere_occurrence(motif):
+    """Renvoie le dictionnaire des derniers indices des caractères."""
+    dernier = {}
+    # Parcours les indices du motif et complète le dictionnaire.
+    
+    return dernier
+
+print(derniere_occurrence("ABRA"))
+```
+
+```python-test:ex-bm-table
+assert derniere_occurrence("ABRA") == {"A": 3, "B": 1, "R": 2}, "Conserve la dernière occurrence de A."
+assert derniere_occurrence("BANANE") == {"B": 0, "A": 3, "N": 4, "E": 5}, "Attention aux lettres répétées."
+assert derniere_occurrence("AAAA") == {"A": 3}, "Le dernier indice de A est 3."
+assert derniere_occurrence("") == {}, "Le motif vide produit un dictionnaire vide."
+assert derniere_occurrence("XYZ") == {"X": 0, "Y": 1, "Z": 2}, "Vérifie les indices."
+print("✅ Prétraitement correct !")
+```
+
+:::collapsible 💡 Indice 1 — Parcourir les indices
+Utilise `for i in range(len(motif)):`. Le caractère à l'indice `i` s'écrit `motif[i]`.
+:::
+
+:::collapsible 🔍 Indice 2 — Mettre à jour le dictionnaire
+À chaque tour, écris `dernier[motif[i]] = i`. Si la lettre a déjà été rencontrée, son ancienne position est remplacée.
+:::
+
+## 5. Utiliser la table pour décaler le motif
+
+Lorsqu'une comparaison échoue, on observe le :b[caractère du texte qui ne correspond pas]. On l'appelle le :b[mauvais caractère].
+
+On cherche sa dernière occurrence dans le motif pour savoir de combien de positions le décaler vers la droite.
+
+### Situation A — Le caractère n'existe pas dans le motif
+
+Cherchons `"ABRA"` dans `"ZZZZZZZZABRA"`.
+
+```text
+Indices : 012345678901
+Texte   : ZZZZZZZZABRA
+Motif   : ABRA
+          ↑  ↑
+             comparaison initiale à droite : A ≠ Z
+```
+
+Nous comparons d'abord le dernier `A` du motif (indice `3`) au `Z` du texte (indice `3`). Les caractères sont différents.
+
+Or :b[`Z` est absent du motif]. Aucun alignement qui conserve ce `Z` dans l'espace couvert par les quatre lettres du motif ne pourra fonctionner.
+
+On peut donc :b[décaler le motif de 4 positions] :
+
+```text
+Indices : 012345678901
+Texte   : ZZZZZZZZABRA
+Motif   :     ABRA
+```
+
+Un nouvel échec sur `Z` permet encore un décalage de `4` :
+
+```text
+Indices : 012345678901
+Texte   : ZZZZZZZZABRA
+Motif   :         ABRA
+```
+
+Cette fois, les quatre caractères correspondent, de :b[droite à gauche]. Le motif commence à l'indice :g[`8`].
+
+:::reminder 🔎 Ce qui rend la méthode intéressante
+La recherche naïve aurait essayé les positions de départ `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7` et `8`.
+
+Ici, la version simplifiée de Boyer-Moore ne teste que les :g[positions `0`, `4` et `8`]. Le prétraitement permet d'éviter des alignements inutiles.
+:::
+
+### Situation B — Le caractère existe dans le motif
+
+Cherchons maintenant `"ABRA"` dans `"ZZABRA"`.
+
+```text
+Indices : 012345
+Texte   : ZZABRA
+Motif   : ABRA
+             ↑
+             A ≠ B (indice 3 du motif)
+```
+
+Le mauvais caractère est :b[`B`]. Dans le motif `"ABRA"`, sa dernière occurrence est à l'indice :b[`1`].
+
+On souhaite aligner ce `B` avec celui du texte : il faut donc décaler de :b[`3 - 1 = 2`] positions.
+
+```text
+Indices : 012345
+Texte   : ZZABRA
+Motif   :   ABRA
+```
+
+Le motif est trouvé à l'indice :g[`2`].
+
+### La règle du mauvais caractère
+
+Si la différence est détectée à l'indice `j` du motif et que le caractère du texte est `c`, on calcule :
+
+```text
+décalage = max(1, j - dernière_occurrence_de_c)
+```
+
+- `j` : indice du caractère du motif qui ne correspond pas ;
+- `dernière_occurrence_de_c` : dernier indice du caractère `c` dans le motif, ou `-1` s'il est absent ;
+- `max(1, ...)` : garantit que l'on avance :b[au moins d'une position].
+
+:::info 💡 Pourquoi `max(1, ...)` ?
+Il arrive que le caractère du texte soit présent dans le motif, mais à un indice :b[plus à droite que la différence]. Le calcul `j - dernière_occurrence_de_c` pourrait alors être nul ou négatif. On avance tout de même d'une position.
+:::
+
+### ✍️ Question 4 — Calculer les décalages
+
+Pour le motif `"ABRA"`, complète le tableau suivant. La table des dernières occurrences est `{"A": 3, "B": 1, "R": 2}`.
+
+| Indice du désaccord `j` | Caractère du texte `c` | Dernière occurrence de `c` | Décalage |
+|:---:|:---:|:---:|:---:|
+| `3` | `Z` | ? | ? |
+| `3` | `B` | ? | ? |
+| `1` | `X` | ? | ? |
+| `2` | `A` | ? | ? |
+
+```reponse:bm-q-decalages
+Complète les quatre lignes et explique pourquoi le dernier décalage vaut au moins 1.
+```
+
+:::collapsible 💡 Indice
+Si un caractère n'existe pas dans le motif, sa dernière occurrence vaut `-1`. Puis calcule `max(1, j - position)`.
+:::
+
+### 🧪 Exercice 2 — Comparer depuis la droite
+
+Écris la fonction `premier_desaccord(texte, motif, debut)`.
+
+Elle compare le motif avec la partie du texte qui commence à l'indice `debut`, :b[en partant de la droite] :
+- elle renvoie :b[l'indice `j` dans le motif] du premier caractère différent rencontré ;
+- elle renvoie `-1` si :b[tous les caractères correspondent].
+
+On suppose que le motif tient entièrement dans le texte à partir de `debut`.
+
+```python:ex-bm-desaccord
+def premier_desaccord(texte, motif, debut):
+    """Compare de droite à gauche ; renvoie l'indice du désaccord ou -1."""
+    j = len(motif) - 1
+    # Tant que j >= 0 et que les caractères sont égaux,
+    # passe au caractère situé à gauche.
+    
+    return j
+
+print(premier_desaccord("ZZABRA", "ABRA", 0))  # 3
+print(premier_desaccord("ZZABRA", "ABRA", 2))  # -1
+```
+
+```python-test:ex-bm-desaccord
+assert premier_desaccord("ZZABRA", "ABRA", 0) == 3, "Le désaccord est à l'indice 3 du motif."
+assert premier_desaccord("ZZABRA", "ABRA", 2) == -1, "Le motif correspond complètement."
+assert premier_desaccord("AXRA", "ABRA", 0) == 1, "Commence par comparer depuis la droite."
+assert premier_desaccord("ABRX", "ABRA", 0) == 3, "Le dernier caractère ne correspond pas."
+assert premier_desaccord("ABRA", "ABRA", 0) == -1, "Tout correspond."
+print("✅ Comparaison de droite à gauche correcte !")
+```
+
+:::collapsible 💡 Indice 1 — Conditions de la boucle
+Une boucle `while` peut continuer tant que `j >= 0` et que `motif[j] == texte[debut + j]`.
+:::
+
+:::collapsible 🔍 Indice 2 — Se déplacer vers la gauche
+Pour examiner le caractère précédent du motif, exécute `j -= 1`. Lorsque tous les caractères correspondent, `j` devient `-1`.
+:::
+
+### 🧪 Exercice 3 — Calculer un décalage
+
+Écris la fonction `decalage_mauvais_caractere(j, c, dernier)` qui renvoie le nombre de positions à décaler après une différence.
+
+`dernier` est le dictionnaire des dernières occurrences déjà calculé.
+
+:::info 🐍 Rappel sur les dictionnaires
+`dernier.get(c, -1)` renvoie la valeur associée à `c` si la clé existe, et `-1` sinon. Par exemple, pour `{"A": 3, "B": 1, "R": 2}` : `dernier.get("B", -1)` vaut `1`, tandis que `dernier.get("Z", -1)` vaut `-1`.
+:::
+
+```python:ex-bm-decalage
+def decalage_mauvais_caractere(j, c, dernier):
+    """Renvoie le décalage proposé par la règle du mauvais caractère."""
+    # Retrouve le dernier indice de c (ou -1).
+    # Puis applique la règle avec max(1, ...).
+    pass
+
+positions = {"A": 3, "B": 1, "R": 2}
+print(decalage_mauvais_caractere(3, "Z", positions))  # 4
+print(decalage_mauvais_caractere(3, "B", positions))  # 2
+```
+
+```python-test:ex-bm-decalage
+p = {"A": 3, "B": 1, "R": 2}
+assert decalage_mauvais_caractere(3, "Z", p) == 4, "Un Z absent permet un décalage de 4."
+assert decalage_mauvais_caractere(3, "B", p) == 2, "Le B est à l'indice 1."
+assert decalage_mauvais_caractere(1, "X", p) == 2, "Le X est absent."
+assert decalage_mauvais_caractere(2, "A", p) == 1, "Le décalage minimal est 1."
+assert decalage_mauvais_caractere(3, "R", p) == 1, "Le R est à l'indice 2."
+print("✅ Décalages corrects !")
+```
+
+:::collapsible 💡 Indice 1 — Chercher la position
+Stocke `dernier.get(c, -1)` dans une variable appelée `position`.
+:::
+
+:::collapsible 🔍 Indice 2 — La formule
+La fonction peut renvoyer `max(1, j - position)`.
+:::
+
+## 6. Réunir les étapes : rechercher le motif
+
+Nous disposons maintenant de trois outils :
+
+| Fonction | Rôle |
+|---|---|
+| `derniere_occurrence(motif)` | :b[Prépare] une table à partir du motif. |
+| `premier_desaccord(texte, motif, debut)` | Compare :b[de droite à gauche] pour un alignement donné. |
+| `decalage_mauvais_caractere(j, c, dernier)` | Détermine de combien de positions :b[avancer]. |
+
+L'algorithme complet de cette version simplifiée est :
+
+1. Prétraiter le motif : mémoriser la dernière occurrence de chaque lettre.
+2. Placer le motif au début du texte (`debut = 0`).
+3. Comparer les caractères depuis la droite.
+4. Si tous les caractères correspondent, renvoyer `debut`.
+5. Sinon, déterminer le mauvais caractère, calculer le décalage et avancer.
+6. Recommencer tant que le motif tient dans le texte. Si rien n'est trouvé, renvoyer `-1`.
+
+### 🧪 Exercice 4 — Programmer la recherche simplifiée de Boyer-Moore
+
+Complète les :b[quatre éléments manquants] dans la fonction suivante. Les trois fonctions des exercices précédents sont fournies ci-dessous pour que cet exercice puisse être testé :b[indépendamment des autres cellules].
+
+```python:ex-bm-recherche
+# Les fonctions auxiliaires sont déjà écrites pour cet exercice.
+def derniere_occurrence(motif):
+    dernier = {}
+    for i in range(len(motif)):
+        dernier[motif[i]] = i
+    return dernier
+
+
+def premier_desaccord(texte, motif, debut):
+    j = len(motif) - 1
+    while j >= 0 and texte[debut + j] == motif[j]:
+        j -= 1
+    return j
+
+
+def decalage_mauvais_caractere(j, c, dernier):
+    position = dernier.get(c, -1)
+    return max(1, j - position)
+
+
+def recherche_bm(texte, motif):
+    """Renvoie la première occurrence, ou -1.
+
+    Version simplifiée de Boyer-Moore : règle du mauvais caractère.
+    """
+    if motif == "":
+        return 0
+
+    dernier = derniere_occurrence(motif)
+    debut = 0
+
+    while debut <= len(texte) - len(motif):
+        j = premier_desaccord(texte, motif, debut)
+
+        if j == -1:
+            return None  # À remplacer par le bon indice.
+
+        # Retrouve le caractère du texte qui ne correspond pas.
+        # caractere = ...
+
+        # Calcule le décalage à partir du mauvais caractère.
+        # decalage = ...
+
+        debut += 1  # À remplacer par un décalage adapté.
+
+    return -1
+
+print(recherche_bm("ZZZZZZZZABRA", "ABRA"))  # Résultat attendu : 8
+```
+
+```python-test:ex-bm-recherche
+assert recherche_bm("ZZZZZZZZABRA", "ABRA") == 8, "Le motif apparaît à l'indice 8."
+assert recherche_bm("ZZABRA", "ABRA") == 2, "Le motif apparaît à l'indice 2."
+assert recherche_bm("ABRACADABRA", "ABRA") == 0, "Une occurrence peut commencer à l'indice 0."
+assert recherche_bm("BANANES", "ANA") == 1, "Trouve la première occurrence, même en cas de répétitions."
+assert recherche_bm("AXRAABRA", "ABRA") == 4, "Les comparaisons peuvent échouer avant le premier caractère."
+assert recherche_bm("ALGORITHME", "PY") == -1, "Le motif est absent."
+assert recherche_bm("SALUT", "SALUT") == 0, "Le texte peut être égal au motif."
+assert recherche_bm("AB", "ABRA") == -1, "Un motif plus long que le texte est absent."
+assert recherche_bm("ABC", "") == 0, "Convention : le motif vide est à l'indice 0."
+assert recherche_bm("", "") == 0, "Deux chaînes vides."
+assert recherche_bm("", "A") == -1, "Aucun caractère à examiner."
+assert recherche_bm("CAFE café", "café") == 5, "Les accents et la casse sont pris en compte."
+print("✅ Recherche textuelle correcte !")
+```
+
+:::collapsible 💡 Indice 1 — Identifier le mauvais caractère
+Si le désaccord est à l'indice `j` du motif, le caractère correspondant dans le texte est `texte[debut + j]`.
+:::
+
+:::collapsible 🔍 Indice 2 — Compléter la fonction
+- En cas de correspondance complète, renvoie `debut`.
+- Stocke `texte[debut + j]` dans `caractere`.
+- Calcule `decalage_mauvais_caractere(j, caractere, dernier)`.
+- Ajoute le décalage à `debut`.
+:::
+
+### ✍️ Question 5 — À quoi a servi le prétraitement ?
+
+Explique en quelques lignes :
+1. pourquoi on construit le dictionnaire :b[avant] la recherche ;
+2. pourquoi on n'a pas besoin de parcourir de nouveau le motif à chaque désaccord pour retrouver la dernière position d'une lettre ;
+3. dans quel cas ce dictionnaire pourrait être réutilisé pour plusieurs recherches.
+
+```reponse:bm-q-interet
+Écris ta réponse ici…
+```
+
+:::collapsible 💡 Indice
+Pense à une application qui recherche le :b[même mot] dans un grand nombre de textes. Le motif ne change pas : sa table des dernières occurrences non plus.
+:::
+
+## 7. Quand le début du motif aide à réutiliser sa fin
+
+Un :b[préfixe] est un début du motif. Un :b[suffixe] en est une fin. Par exemple, `ABCAB` commence et finit par `AB`. On appelle :b[bord] un mot qui est à la fois préfixe et suffixe et qui est plus court que le motif entier.
+
+### Observer un décalage
+
+On cherche `ABCAB` dans `AXCABCAB`. Lis le premier alignement de droite à gauche. Un tiret indique une case hors du motif.
+
+| Indice du texte | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Texte | A | X | C | A | B | C | A | B |
+| Premier essai | A | B | C | A | B | – | – | – |
+| Essai suivant | – | – | – | A | B | C | A | B |
+
+1. On reconnaît successivement `B`, `A` et `C`. Le suffixe déjà reconnu, lu dans le sens habituel, est donc `CAB`. À l'indice 1, le `B` du motif rencontre un `X`.
+2. Le motif ne contient aucune autre occurrence de `CAB`. Peut-on en réutiliser la fin ? Ses deux dernières lettres, `AB`, forment aussi le préfixe de `ABCAB`.
+3. Un départ en 1 échouerait dès l'indice 2 du texte (`C` au lieu de `B`). Un départ en 2 échouerait au même indice (`C` au lieu de `A`). Le premier départ compatible avec les lettres reconnues est donc 3. On conserve les deux lettres du chevauchement en décalant de `5 - 2 = 3`.
+
+:::reminder Deux règles pour choisir le décalage
+Après un désaccord, si un suffixe non vide a été reconnu, la règle du :b[bon suffixe] cherche d'abord à le réaligner avec son occurrence précédente la plus à droite dans le motif, précédée d'une lettre différente de celle du désaccord dans le motif (ou située au début du motif). À défaut, on garde la plus longue fin du suffixe reconnu qui soit un préfixe du motif. Si sa longueur est `k` et celle du motif `m`, on décale de `m - k`. Sans chevauchement, `k = 0`.
+
+Ces décalages dépendent seulement du motif et de l'indice du désaccord. On peut donc les préparer avant de lire le texte. Boyer-Moore retient le plus grand des deux décalages permis. Ici, le mauvais caractère propose 2, le bon suffixe propose 3. Si aucune lettre n'a été reconnue, le bon suffixe permet simplement d'avancer d'une case.
+:::
+
+### ✍️ Question 6 — Choisir le prochain alignement
+
+Sur papier, aligne `BANAB` sous les cinq premières lettres de `BXNABANAB`. Compare depuis la droite. Quel suffixe reconnais-tu avant le désaccord ? Parmi ses fins de longueurs 3, 2 et 1, laquelle peux-tu aligner avec le début du motif ? Calcule le décalage, puis vérifie ton nouvel alignement dans le texte.
+
+```reponse:bm-q-prefixe
+Indique le suffixe reconnu, le préfixe conservé, le décalage et l'indice de l'occurrence.
+```
+
+:::collapsible Indice 1
+Note les lettres qui coïncident et relis-les de gauche à droite.
+:::
+
+:::collapsible Indice 2
+Pour chaque longueur envisagée, compare les dernières lettres reconnues aux premières lettres du motif.
+:::
+
+:::collapsible Correction
+On reconnaît `NAB`, puis le `A` rencontre `X`. Ni `NAB` ni `AB` ne commencent le motif. On peut garder le `B` final. Le décalage vaut `5 - 1 = 4`. À partir de l'indice 4 du texte, on lit bien `BANAB`.
+:::
+
+## 8. Bilan et ouverture
+
+| Recherche naïve | Boyer-Moore (version étudiée) |
+|---|---|
+| Compare le motif depuis la :b[gauche]. | Compare le motif depuis la :b[droite]. |
+| Après un échec, avance d':b[une position]. | Après un échec, peut avancer de :b[plusieurs positions]. |
+| Ne prépare pas de table. | :b[Prétraite le motif] avec un dictionnaire. |
+
+:::success ✅ À retenir
+:s[L'idée principale de Boyer-Moore est d'utiliser les informations connues sur le motif pour éviter certains alignements inutiles.] Le prétraitement transforme le motif en informations directement utilisables pour choisir les décalages.
+
+La version programmée utilise uniquement le :b[mauvais caractère] ; la version complète tient également compte du :b[bon suffixe]. Nous n'avons pas besoin de calculer le coût de ces algorithmes.
+:::
+
+### ⭐ Pour aller plus loin (facultatif)
+
+Dans notre fonction `recherche_bm`, la table est reconstruite à chaque appel.
+
+Une application doit chercher le même motif dans 500 documents différents. Comment pourrais-tu modifier le programme pour :b[construire cette table une seule fois], puis la réutiliser ?
+
+```reponse:bm-q-aller-plus-loin
+Propose ton idée (quelques lignes suffisent).
+```
+
+:::collapsible ✅ Piste de réponse
+On pourrait calculer `dernier = derniere_occurrence(motif)` une seule fois, puis passer `dernier` en paramètre à une fonction de recherche pour chaque document. Le prétraitement serait donc réutilisé.
+:::
