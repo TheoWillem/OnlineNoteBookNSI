@@ -28,6 +28,7 @@ Dans cet exemple, le motif `"ANA"` apparaît dans le texte à partir de l':b[ind
 | Indice dans le texte | `0` | `1` | `2` | `3` | `4` | `5` | `6` |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | Caractère | `B` | `A` | `N` | `A` | `N` | `E` | `S` |
+| Motif | | A | N | A | | | |
 
 Pour ce TD, une fonction de recherche renverra :
 - l'indice de la :b[première occurrence] si elle existe ;
@@ -50,18 +51,41 @@ Sans exécuter de code, détermine l'indice de la première occurrence du motif 
 ```
 
 :::collapsible 💡 Indice
-Les indices commencent à `0`. Pour `"INFORMATIQUE"`, le `M` de `"MAT"` se trouve à l'indice `5`.
+Lis les colonnes de gauche à droite pour chercher le premier départ possible.
+
+| Colonne | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Texte | I | N | F | O | R | M | A | T | I | Q | U | E |
+
+| Colonne | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Texte | A | B | R | A | C | A | D | A | B | R | A |
+
+| Colonne | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Texte | A | L | G | O | R | I | T | H | M | E |
 :::
 
 ## 2. Une première méthode : la recherche naïve
 
 Aligne `AAB` sous les trois premières lettres de `AAAB` et compare de gauche à droite. Au premier désaccord, avance le motif d’une case et recommence. À quel départ trouves-tu `AAB` ?
 
+| Colonne | 0 | 1 | 2 | 3 |
+| --- | :---: | :---: | :---: | :---: |
+| Texte | A | A | A | B |
+| Premier essai | A | A | B |  |
+| Essai suivant |  | A | A | B |
+
 Dans le code, `debut` désigne le départ essayé et `j` l’indice de la lettre du motif à vérifier. On compare donc `motif[j]` à `texte[debut + j]`.
 
 ### ✍️ Question 2 — Le problème de cette méthode
 
 On cherche `"ABRA"` dans `"ZZZZZZZZABRA"`.
+
+| Colonne | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Texte | Z | Z | Z | Z | Z | Z | Z | Z | A | B | R | A |
+| Premier essai | A | B | R | A |  |  |  |  |  |  |  |  |
 
 1. À quels indices la recherche naïve commence-t-elle à essayer d'aligner le motif avant de le trouver ?
 2. Quand un caractère `Z` ne correspond pas au motif, est-il utile de tester immédiatement toutes les positions suivantes ?
@@ -105,6 +129,11 @@ print("✅ Recherche naïve correcte !")
 
 :::collapsible 💡 Indice 1 — Trouver le dernier départ
 Dans un texte de 6 caractères, un motif de 3 caractères peut encore commencer à l'indice 3. Comment généraliser ce dernier indice ? Pense à la borne exclue de `range`.
+
+| Colonne | 0 | 1 | 2 | 3 | 4 | 5 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Texte | B | A | N | A | N | E |
+| Dernier départ possible |  |  |  | A | N | E |
 :::
 
 :::collapsible 🔍 Indice 2 — Suivre un alignement
@@ -131,6 +160,11 @@ def recherche_naive(texte, motif):
 ## 3. L'idée de Boyer-Moore : comparer depuis la droite
 
 La recherche naïve avance d’une case après chaque échec. Pour savoir si l’on peut sauter plusieurs départs, comparons cette fois depuis la **droite**. Avec `ABRA`, on examine les indices `3`, `2`, `1`, puis `0`, jusqu’au premier désaccord. Pour exploiter la lettre rencontrée, il faut savoir où elle apparaît dans le motif.
+
+| Colonne | 0 | 1 | 2 | 3 |
+| --- | :---: | :---: | :---: | :---: |
+| Motif | A | B | R | A |
+| Ordre de comparaison | 4ᵉ | 3ᵉ | 2ᵉ | 1ʳᵉ |
 
 ## 4. Prétraiter le motif : mémoriser la dernière occurrence
 
@@ -162,7 +196,11 @@ Construis la table des dernières occurrences du motif :b[`"BANANE"`]. Attention
 ```
 
 :::collapsible 💡 Indice
-Écris d'abord les indices de chaque lettre : `B A N A N E` correspond aux indices `0 1 2 3 4 5`. Pour chaque lettre, conserve le plus grand indice.
+Pour chaque lettre, conserve le plus grand indice.
+
+| Colonne | 0 | 1 | 2 | 3 | 4 | 5 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Motif | B | A | N | A | N | E |
 :::
 
 ### 🧪 Exercice 1 — Programmer le prétraitement
@@ -220,9 +258,23 @@ En colonne 3, le `A` du motif rencontre le `B` du texte. Pour aligner les deux `
 
 Reprends `ABRA` dans `ZZZZZZZZABRA`. Au premier essai, le motif rencontre le `Z` de la colonne 3. Tant qu’il couvre ce `Z`, il ne peut pas correspondre. On reprend donc juste après, en colonne 4.
 
+| Colonne | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Texte | Z | Z | Z | Z | Z | Z | Z | Z | A | B | R | A |
+| Départ 0 | A | B | R | A |  |  |  |  |  |  |  |  |
+| Départ 4 |  |  |  |  | A | B | R | A |  |  |  |  |
+| Départ 8 |  |  |  |  |  |  |  |  | A | B | R | A |
+
 Pourquoi utiliser **`-1`** pour une lettre absente ? Imagine une case juste avant l’indice 0 du motif. Aligner cette case imaginaire sur le `Z` place le début du motif juste après lui. Le même calcul donne alors `3 - (-1) = 4`.
 
 Le saut dépend de **l’endroit du désaccord**. Avec `ABRA` sous `AXRABRA`, les lettres `A` et `R` correspondent à droite avant que `B` rencontre `X` à l’indice 1. Deux cases suffisent pour dépasser ce `X` : `1 - (-1) = 2`. Avancer systématiquement de quatre ferait manquer l’occurrence qui commence à l’indice 3.
+
+| Colonne | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Texte | A | X | R | A | B | R | A |
+| Départ 0 | A | B | R | A |  |  |  |
+| Après le saut de 2 |  |  | A | B | R | A |  |
+| Occurrence |  |  |  | A | B | R | A |
 
 :::reminder Du dessin au calcul
 Appelons `j` l’indice du désaccord dans le motif et `position` le dernier indice du mauvais caractère dans le motif. On avance de **`max(1, j - position)`** cases. Si la dernière occurrence est à droite de `j`, la différence est négative. Le minimum d’une case permet alors d’essayer le départ suivant.
@@ -249,7 +301,12 @@ Si un caractère n'existe pas dans le motif, sa dernière occurrence vaut `-1`. 
 
 ### Vérifie que tu sais passer du décalage au prochain départ
 
-Dans `ZZZZABRA`, suppose que tu examines le départ `2` avec le motif `ABRA`. Dessine les deux lignes sur ton brouillon. Sous quelle colonne du texte se trouve la dernière lettre du motif ? Quelle lettre du texte y lis-tu ? Utilise la table pour calculer **de combien** avancer, puis indique **à quel indice** reprendre.
+Dans `ZZZZABRA`, suppose que tu examines le départ `2` avec le motif `ABRA`. Observe l’alignement ci-dessous. Sous quelle colonne du texte se trouve la dernière lettre du motif ? Quelle lettre du texte y lis-tu ? Utilise la table pour calculer **de combien** avancer, puis indique **à quel indice** reprendre.
+
+| Colonne | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Texte | Z | Z | Z | Z | A | B | R | A |
+| Départ 2 |  |  | A | B | R | A |  |  |
 
 ```reponse:bm-q-prochain-depart
 Colonne dans le texte, lettre lue, indice dans la table, décalage et prochain départ…
@@ -257,6 +314,12 @@ Colonne dans le texte, lettre lue, indice dans la table, décalage et prochain d
 
 :::collapsible Vérifier mon raisonnement
 Le désaccord est en colonne `2 + 3 = 5`, sous le `B` du texte. La table donne `1` pour `B`. On avance de `3 - 1 = 2` cases : le prochain départ est `2 + 2 = 4`.
+
+| Colonne | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Texte | Z | Z | Z | Z | A | B | R | A |
+| Départ 2 |  |  | A | B | R | A |  |  |
+| Départ 4 |  |  |  |  | A | B | R | A |
 :::
 
 Tu peux maintenant coder ces deux étapes : repérer le désaccord, puis calculer le déplacement.
