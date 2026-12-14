@@ -10,88 +10,152 @@ Observer des processus actifs ou en attente avec les outils du système. Décrir
 
 <!-- choix-systeme -->
 
-## 1. Repérer deux processus
-
 <!-- windows -->
-Ouvre deux fenêtres **Windows PowerShell**. Nomme-les **A** et **B**. Tu utiliseras A pour observer B.
-
-1. Dans **A puis B**, tape `$PID`. Ce nombre identifie le processus PowerShell de chaque fenêtre.
-2. Dans **A**, tape `Get-Process` pour lister les processus. Retrouve les deux numéros dans la colonne `Id` et lis leur nom dans `ProcessName`.
+Ouvre deux fenêtres **Windows PowerShell** côte à côte. Celle de gauche sera **A**, celle de droite **B**. Ces lettres servent juste à te repérer.
 <!-- /windows -->
 
 <!-- linux -->
-Ouvre deux terminaux **A** et **B**. Tu utiliseras A pour observer B. Si tu utilises un autre interpréteur que Bash, tape `bash` dans chaque fenêtre avant de commencer.
+Ouvre deux terminaux côte à côte. Celui de gauche sera **A**, celui de droite **B**. Pour travailler avec Bash, tape `bash` puis **Entrée** dans chacun. Si seule une nouvelle ligne de commande apparaît, tu peux continuer.
+<!-- /linux -->
 
-1. Dans **A puis B**, tape `echo $$`. La variable `$$` contient le PID de Bash et `echo` l’affiche.
-2. Dans **A**, tape `ps -e` pour lister tous les processus. Retrouve les deux numéros dans la colonne `PID` et lis leur nom dans `CMD`.
+:::note Comment suivre les manipulations
+Tape les commandes dans le terminal indiqué et valide chacune avec **Entrée**. Les tableaux et les résultats affichés en exemple servent à comparer avec ton écran. Tes numéros seront différents. Seul le nombre `4820` dans les commandes des parties 2 et 3 sera à remplacer.
+:::
+
+## 1. Retrouver deux processus dans la liste
+
+<!-- windows -->
+**Dans A, puis dans B**, tape exactement `$PID`, signe `$` compris. PowerShell affiche son identifiant de processus, appelé **PID**.
+
+| Fenêtre | Commande à taper | Exemple de résultat |
+|---|---|---|
+| A | `$PID` | `3140` |
+| B | `$PID` | `4260` |
+
+**Dans A**, tape `Get-Process`. Cette commande liste les processus. Voici un extrait avec seulement les deux colonnes à lire.
+
+| Id | ProcessName |
+|---|---|
+| 3140 | powershell |
+| 4260 | powershell |
+
+Cherche **tes deux numéros** dans `Id`, puis lis le nom sur la même ligne dans `ProcessName`. Si la liste est longue, remonte avec la molette.
+<!-- /windows -->
+
+<!-- linux -->
+**Dans A, puis dans B**, tape exactement `echo $$`, avec une espace et deux signes `$`. Bash remplace `$$` par son identifiant de processus, appelé **PID**. La commande `echo` l’affiche.
+
+| Fenêtre | Commande à taper | Exemple de résultat |
+|---|---|---|
+| A | `echo $$` | `3140` |
+| B | `echo $$` | `4260` |
+
+**Dans A**, tape `ps -e`. La commande `ps` affiche un instantané des processus et `-e` les sélectionne tous. Voici un extrait possible.
+
+```text
+  PID TTY          TIME CMD
+ 3140 pts/0    00:00:00 bash
+ 4260 pts/1    00:00:00 bash
+```
+
+Cherche **tes deux numéros** dans `PID`, puis lis le nom à droite dans `CMD`. Tu peux remonter avec la molette. Plusieurs lignes peuvent porter le nom `bash`.
 <!-- /linux -->
 
 ### Question 1 — Un programme, deux fenêtres
 
-Relève les deux PID et les noms associés. Comme pour les deux parties de Black Jack du cours, comment sais-tu que tu as deux processus distincts ?
+Note tes deux PID et les noms associés. Comme pour les deux parties de Black Jack du cours, qu’est-ce qui permet de distinguer les deux processus ?
 
 ```reponse:proc-deux-fenetres
-A : …   B : …   Mon explication : …
+A : PID et nom…   B : PID et nom…   Je les distingue grâce à…
 ```
 
 ## 2. Créer un processus et observer son attente
 
+### Dans B — Lancer un deuxième interpréteur
+
 <!-- windows -->
-Dans **B**, tape `powershell -NoProfile` pour démarrer un autre PowerShell sans charger tes réglages personnels. Tape ensuite `$PID`.
+Tape `powershell -NoProfile`. Cette commande lance un autre PowerShell dans B, sans charger tes réglages personnels. Quand tu peux de nouveau écrire après `PS …>`, tape `$PID`.
 <!-- /windows -->
 
 <!-- linux -->
-Dans **B**, tape `bash` pour démarrer un autre interpréteur Bash. Tape ensuite `echo $$`.
+Tape `bash` une nouvelle fois. Dès que la ligne de commande réapparaît, tape `echo $$`.
 <!-- /linux -->
 
-L’invite réapparaît dans la même fenêtre. Le système vient de créer un processus avec son propre PID. L’ancien interpréteur attend que le nouveau se termine.
+**Compare le nombre affiché au premier PID de B.** Dans notre exemple, on passe de `4260` à `4820`. La fenêtre est la même, mais un nouvel interpréteur a pris la main. Le premier attend sa fin.
 
-**Note le nouveau PID et laisse B en attente.** Dans A, remplace `4820` par ce numéro dans les commandes de ton système.
+### Dans A — Observer le nouveau PID
+
+Laisse B ouverte sans rien y taper. **Dans les commandes suivantes, remplace uniquement `4820` par le nouveau PID de B.** Par exemple, si B vient d’afficher `7352`, utilise `7352`.
 
 <!-- windows -->
-### Windows — PowerShell
+**1. Retrouve le processus** en tapant cette commande dans A.
 
 ```powershell
 Get-Process -Id 4820
 ```
 
-Avec `-Id`, PowerShell affiche uniquement le processus demandé. Vérifie son nom et son numéro. Pour connaître l’état de ses fils d’exécution, tape ensuite cette commande dans A.
+L’option `-Id` limite la liste à ce PID. Tu dois retrouver une seule ligne, avec par exemple `4820` dans `Id` et `powershell` dans `ProcessName`.
+
+**2. Observe ses fils d’exécution** dans A. Recopie aussi les parenthèses et les points devant `Threads` et `ThreadState`.
 
 ```powershell
 (Get-Process -Id 4820).Threads.ThreadState
 ```
 
-`.Threads` récupère les fils du processus et `.ThreadState` affiche leur état. Tu peux donc obtenir plusieurs lignes pour un seul PID.
+`.Threads` récupère les fils du processus. `.ThreadState` donne leur état au moment de la commande. Voici un exemple de sortie.
 
-| Valeur possible | Que fait le fil ? |
+```text
+Wait
+Wait
+Wait
+```
+
+Chaque ligne correspond à un **fil** du même processus. Note les états affichés sur ton poste. Le nombre de lignes peut varier.
+
+| État | Ce que fait le fil |
 |---|---|
 | `Wait` | Il attend un événement. |
 | `Ready` | Il est prêt à utiliser le processeur. |
 | `Running` | Il exécute des instructions. |
+
+Dans B, PowerShell attend ta prochaine commande. La mention `Wait` seule ne précise pas ce qu’attend chaque fil.
 <!-- /windows -->
 
 <!-- linux -->
-### Linux — Bash
+Tape cette commande dans A. Garde les virgules entre les noms de colonnes.
 
 ```bash
 ps -p 4820 -o pid,stat,comm
 ```
 
-`-p` sélectionne le PID. Avec `-o`, tu choisis les colonnes affichées. Voici un exemple de résultat.
+`-p` sélectionne le PID et `-o` choisit les colonnes affichées. Voici un exemple de sortie.
 
-| PID | STAT | COMMAND |
-|---|---|---|
-| 4820 | S+ | bash |
+```text
+  PID STAT COMMAND
+ 4820 S+   bash
+```
 
-Lis la première lettre de `STAT`. `S` indique une attente, ici celle d’une saisie. `R` regroupe les états prêt et en exécution. Le signe `+` indique que le processus appartient au groupe au premier plan du terminal.
+Vérifie le numéro sous `PID` et le nom `bash` sous `COMMAND`. Note ensuite **la première lettre de `STAT`**.
+
+| Symbole | Interprétation |
+|---|---|
+| `S` | Le processus attend un événement, ici une saisie. |
+| `R` | Il est prêt ou en cours d’exécution. |
+| `+` | Il appartient au groupe au premier plan du terminal. |
 <!-- /linux -->
 
-### Question 2 — Qui peut avancer ?
+:::collapsible Je ne retrouve pas le nouveau processus
+Vérifie que tu as utilisé le dernier numéro affiché dans B. Si tu as laissé 4820, la commande peut afficher un autre programme ou ne trouver aucun processus. Relis le PID dans B et recommence dans A.
+:::
 
-Relève ce que tu observes dans A. Dans B, tape `echo Bonjour` puis valide. L’interpréteur affiche le message et attend à nouveau. Comme pour `input()` en Python, quel événement lui a permis de reprendre ?
+### Question 2 — Qu’est-ce qui déclenche la reprise ?
+
+**Dans B**, tape `echo Bonjour` puis valide. Tu dois lire `Bonjour` sur la ligne suivante. L’interpréteur a exécuté ta commande, puis attend la suivante.
+
+Quel état as-tu relevé depuis A avant la saisie ? Comme pour `input()` en Python, quelle action a permis à B de poursuivre ?
 
 ```reponse:proc-attente
-Nouveau PID, état(s) observé(s) et événement qui permet la reprise…
+Nouveau PID de B, état(s) observé(s) et action qui permet la reprise…
 ```
 
 :::collapsible Pourquoi est-ce que je vois encore une attente ?
@@ -100,21 +164,27 @@ La commande donne un instantané. Quand tu reviens dans A, B a souvent déjà fi
 
 ## 3. Vérifier la fin du processus
 
+**Dans B**, tape `exit` **une seule fois**. Garde la fenêtre ouverte. L’interpréteur que tu viens de créer se termine.
+
 <!-- windows -->
-1. Dans **B**, tape `exit` **une seule fois**. Le nouvel interpréteur se termine.
-2. Dans **B**, tape `$PID`. Compare le résultat au premier numéro relevé dans B.
-3. Dans **A**, tape `Get-Process -Id 4820` avec le PID du processus terminé. PowerShell devrait signaler qu’il ne le trouve plus.
+1. **Dans B**, tape `$PID`. Dans notre exemple, le résultat est de nouveau `4260`. Compare ton résultat avec ta réponse à la question 1.
+2. **Dans A**, retape `Get-Process -Id 4820` en utilisant le PID du processus terminé (celui de la question 2).
+
+PowerShell affiche normalement un message d’erreur indiquant qu’il ne trouve aucun processus ayant cet identifiant. Même si le texte apparaît en rouge, c’est le résultat attendu. Vérifie le numéro cité dans le message.
 <!-- /windows -->
 
 <!-- linux -->
-1. Dans **B**, tape `exit` **une seule fois**. Le nouvel interpréteur se termine.
-2. Dans **B**, tape `echo $$`. Compare le résultat au premier numéro relevé dans B.
-3. Dans **A**, tape `ps -p 4820 -o pid,stat,comm` avec le PID du processus terminé. Seuls les en-têtes devraient apparaître.
-<!-- /linux -->
+1. **Dans B**, tape `echo $$`. Dans notre exemple, le résultat est de nouveau `4260`. Compare ton résultat avec ta réponse à la question 1.
+2. **Dans A**, retape `ps -p 4820 -o pid,stat,comm` en utilisant le PID du processus terminé (celui de la question 2).
 
-:::collapsible Le processus est déjà introuvable avant exit
-Vérifie que tu as remplacé 4820 par le dernier PID lu dans B. Si tu as fermé B, reprends la manipulation avec une nouvelle fenêtre.
-:::
+Tu devrais obtenir uniquement les titres des colonnes.
+
+```text
+  PID STAT COMMAND
+```
+
+La ligne qui contenait le PID et `bash` a disparu. Le système ne trouve plus de processus avec ce numéro.
+<!-- /linux -->
 
 ### Question 3 — Qui a repris la main ?
 
