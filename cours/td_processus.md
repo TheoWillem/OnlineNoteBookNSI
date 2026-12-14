@@ -193,19 +193,3 @@ Quel PID retrouves-tu dans B ? Explique pourquoi tu peux encore saisir des comma
 ```reponse:proc-retour
 Je retrouve le PID … parce que …
 ```
-
-## 4. Faire le lien avec le cours
-
-Sur un seul processeur logique, le fil qui attend une saisie dans B est bloqué. Pendant ce temps, l’ordonnanceur peut choisir un fil prêt, par exemple celui qui exécute ta commande dans A.
-
-### Question 4 — Attente ou interblocage ?
-
-Dans le jeu des feutres, chaque joueur garde un feutre et attend celui de l’autre. Pourquoi donner davantage de temps de calcul aux deux joueurs ne résoudrait-il rien ? Qu’est-ce qui permet au contraire de débloquer la saisie dans B ?
-
-```reponse:proc-interblocage
-Compare ce que chacun attend et qui peut le lui fournir.
-```
-
-:::collapsible Vérifier mon raisonnement
-Dans B, tu peux fournir la saisie attendue. Avec les feutres, chaque joueur doit obtenir les deux feutres pour marquer, puis les rendre. Or chacun garde celui dont l’autre a besoin. Cette attente circulaire empêche les deux joueurs d’avancer, même si on leur redonne la main.
-:::
