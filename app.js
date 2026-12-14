@@ -289,6 +289,39 @@ function cleanupEditors() {
     AppState.collapsibleCounter = 0;
 }
 
+function renderCourseContent(markdown, system = '') {
+    const marker = '<!-- choix-systeme -->';
+    if (!markdown.includes(marker)) {
+        renderMarkdown(markdown);
+        setProgressButtonsVisible(true);
+        return;
+    }
+
+    const [introduction, exercises] = markdown.split(marker);
+    const selected = system ? exercises.replace(
+        /<!-- (windows|linux) -->([\s\S]*?)<!-- \/\1 -->/g,
+        (_, platform, text) => platform === system ? text : ''
+    ) : '';
+    renderMarkdown(introduction + '\n\n<div class="system-picker"></div>\n\n' + selected);
+    setProgressButtonsVisible(Boolean(system));
+
+    const picker = DOMCache.courseContent.querySelector('.system-picker');
+    picker.innerHTML = `<fieldset>
+        <legend>Quel système utilises-tu ?</legend>
+        <label><input type="radio" name="system" value="windows"> Windows</label>
+        <label><input type="radio" name="system" value="linux"> Linux</label>
+    </fieldset>`;
+    if (system) {
+        const active = picker.querySelector('input[value="' + system + '"]');
+        active.checked = true;
+        active.focus({ preventScroll: true });
+    }
+    picker.addEventListener('change', event => {
+        cleanupEditors();
+        renderCourseContent(markdown, event.target.value);
+    });
+}
+
 /**
  * Charge un cours
  * @param {Object} course - Le cours
@@ -319,8 +352,7 @@ async function loadCourse(course, version) {
         DOMCache.homeButton.style.display = 'block';
         
         AppState.currentCourse = course; // Défini avant les éditeurs pour la sauvegarde.
-        renderMarkdown(markdown);
-        setProgressButtonsVisible(true);
+        renderCourseContent(markdown);
         
         // Générer la table des matières après le rendu
         setTimeout(() => {

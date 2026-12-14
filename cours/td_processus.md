@@ -8,19 +8,23 @@
 Observer des processus actifs ou en attente avec les outils du système. Décrire leur création et leur ordonnancement, puis repérer un risque d’interblocage.
 :::
 
+<!-- choix-systeme -->
+
 ## 1. Repérer deux processus
 
-Ouvre **deux fenêtres** sur le même ordinateur. Appelle-les **A** et **B**. Tu utiliseras A pour observer ce qui se passe dans B. Suis uniquement les consignes de ton système et valide chaque commande avec **Entrée**.
+<!-- windows -->
+Ouvre deux fenêtres **Windows PowerShell**. Nomme-les **A** et **B**. Tu utiliseras A pour observer B.
 
-| | Windows | Linux |
-|---|---|---|
-| À ouvrir deux fois | Windows PowerShell | Terminal |
-| Afficher son PID | `$PID` | `echo $$` |
-| Lister les processus | `Get-Process` | `ps -e` |
+1. Dans **A puis B**, tape `$PID`. Ce nombre identifie le processus PowerShell de chaque fenêtre.
+2. Dans **A**, tape `Get-Process` pour lister les processus. Retrouve les deux numéros dans la colonne `Id` et lis leur nom dans `ProcessName`.
+<!-- /windows -->
 
-Dans **A puis B**, affiche le PID. Le nombre obtenu identifie l’interpréteur de commandes de la fenêtre. Sous Linux, utilise Bash pour ce TD. Si ton terminal utilise un autre interpréteur, lance `bash` dans chaque fenêtre avant de commencer. Dans Bash, `$$` contient le PID et `echo` l’affiche.
+<!-- linux -->
+Ouvre deux terminaux **A** et **B**. Tu utiliseras A pour observer B. Si tu utilises un autre interpréteur que Bash, tape `bash` dans chaque fenêtre avant de commencer.
 
-Dans **A**, liste les processus. Sous Linux, `-e` étend la liste à tous les processus. Repère tes deux numéros dans la colonne `Id` ou `PID`. Lis le nom du programme dans `ProcessName` ou `CMD`.
+1. Dans **A puis B**, tape `echo $$`. La variable `$$` contient le PID de Bash et `echo` l’affiche.
+2. Dans **A**, tape `ps -e` pour lister tous les processus. Retrouve les deux numéros dans la colonne `PID` et lis leur nom dans `CMD`.
+<!-- /linux -->
 
 ### Question 1 — Un programme, deux fenêtres
 
@@ -32,17 +36,19 @@ A : …   B : …   Mon explication : …
 
 ## 2. Créer un processus et observer son attente
 
-Dans **B**, lance un nouvel interpréteur, puis affiche son PID.
+<!-- windows -->
+Dans **B**, tape `powershell -NoProfile` pour démarrer un autre PowerShell sans charger tes réglages personnels. Tape ensuite `$PID`.
+<!-- /windows -->
 
-| Action dans B | Windows | Linux |
-|---|---|---|
-| Lancer le programme | `powershell -NoProfile` | `bash` |
-| Lire le nouveau PID | `$PID` | `echo $$` |
+<!-- linux -->
+Dans **B**, tape `bash` pour démarrer un autre interpréteur Bash. Tape ensuite `echo $$`.
+<!-- /linux -->
 
-L’invite réapparaît dans la même fenêtre. Le système vient de créer un processus avec son propre PID. L’ancien interpréteur attend que le nouveau se termine. Sous Windows, `-NoProfile` évite de charger les réglages personnels.
+L’invite réapparaît dans la même fenêtre. Le système vient de créer un processus avec son propre PID. L’ancien interpréteur attend que le nouveau se termine.
 
 **Note le nouveau PID et laisse B en attente.** Dans A, remplace `4820` par ce numéro dans les commandes de ton système.
 
+<!-- windows -->
 ### Windows — PowerShell
 
 ```powershell
@@ -62,7 +68,9 @@ Avec `-Id`, PowerShell affiche uniquement le processus demandé. Vérifie son no
 | `Wait` | Il attend un événement. |
 | `Ready` | Il est prêt à utiliser le processeur. |
 | `Running` | Il exécute des instructions. |
+<!-- /windows -->
 
+<!-- linux -->
 ### Linux — Bash
 
 ```bash
@@ -76,6 +84,7 @@ ps -p 4820 -o pid,stat,comm
 | 4820 | S+ | bash |
 
 Lis la première lettre de `STAT`. `S` indique une attente, ici celle d’une saisie. `R` regroupe les états prêt et en exécution. Le signe `+` indique que le processus appartient au groupe au premier plan du terminal.
+<!-- /linux -->
 
 ### Question 2 — Qui peut avancer ?
 
@@ -86,16 +95,22 @@ Nouveau PID, état(s) observé(s) et événement qui permet la reprise…
 ```
 
 :::collapsible Pourquoi est-ce que je vois encore une attente ?
-La commande donne un instantané. Quand tu reviens dans A, B a souvent déjà fini d’afficher le message. Sous Windows, plusieurs fils peuvent aussi attendre des événements différents.
+La commande donne un instantané. Quand tu reviens dans A, B a souvent déjà fini d’afficher le message.
 :::
 
 ## 3. Vérifier la fin du processus
 
+<!-- windows -->
 1. Dans **B**, tape `exit` **une seule fois**. Le nouvel interpréteur se termine.
-2. Dans **B**, affiche à nouveau le PID avec `$PID` ou `echo $$`. Compare-le au premier numéro relevé dans B.
-3. Dans **A**, recherche le PID du processus terminé avec `Get-Process -Id 4820` ou `ps -p 4820 -o pid,stat,comm`, en adaptant le numéro.
+2. Dans **B**, tape `$PID`. Compare le résultat au premier numéro relevé dans B.
+3. Dans **A**, tape `Get-Process -Id 4820` avec le PID du processus terminé. PowerShell devrait signaler qu’il ne le trouve plus.
+<!-- /windows -->
 
-Sous Windows, PowerShell signale normalement qu’il ne trouve plus le processus. Sous Linux, il ne reste généralement que les en-têtes.
+<!-- linux -->
+1. Dans **B**, tape `exit` **une seule fois**. Le nouvel interpréteur se termine.
+2. Dans **B**, tape `echo $$`. Compare le résultat au premier numéro relevé dans B.
+3. Dans **A**, tape `ps -p 4820 -o pid,stat,comm` avec le PID du processus terminé. Seuls les en-têtes devraient apparaître.
+<!-- /linux -->
 
 :::collapsible Le processus est déjà introuvable avant exit
 Vérifie que tu as remplacé 4820 par le dernier PID lu dans B. Si tu as fermé B, reprends la manipulation avec une nouvelle fenêtre.
